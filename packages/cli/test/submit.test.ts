@@ -139,7 +139,7 @@ describe('submit', () => {
     );
     expect(await h.cli('submit', '/a.mkv')).toBe(1);
     expect(h.err.join('\n')).toBe(
-      'http://localhost:8484 answered, but not as Kinoshelf does. Is KINOSHELF_URL the right address?',
+      'http://localhost:8484 answered, but not as Raidtech Organizer does. Is KINOSHELF_URL the right address?',
     );
   });
 

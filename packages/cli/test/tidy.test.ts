@@ -47,7 +47,7 @@ describe('tidy', () => {
     expect(text).toContain(join(films, 'Alien (1979)'));
     expect(text).toContain('1 file ·');
     expect(text).toContain(join(dune, 'Dune (2021)-poster.jpg'));
-    expect(text).toContain('Kinoshelf writes poster.jpg, not there yet');
+    expect(text).toContain('Raidtech Organizer writes poster.jpg, not there yet');
     expect(text).toContain('1 folder with no video, 2 files named after a video.');
     expect(text).toContain('Read-only report: nothing was changed.');
     expect(await exists(join(films, 'Alien (1979)', 'movie.nfo'))).toBe(true);

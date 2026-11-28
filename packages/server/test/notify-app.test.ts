@@ -383,7 +383,7 @@ describe('POST /api/notifications/test', () => {
     expect(hook.received.map((r) => r.url).sort()).toEqual(['/generic', '/gotify']); // even the one listening to failures
     expect(json(hook.received[0] as Received)).toMatchObject({
       event: 'test',
-      title: 'Kinoshelf test',
+      title: 'Raidtech Organizer test',
     });
     expect(plex.received.map((r) => r.url)).toEqual(['/library/sections']);
     expect(jellyfin.received[0]).toMatchObject({ method: 'GET', url: '/Library/VirtualFolders' });
