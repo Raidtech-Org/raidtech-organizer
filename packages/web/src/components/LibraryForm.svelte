@@ -206,6 +206,17 @@
         {/each}
       </div>
       <span class="muted hint">{t('web.libraries.into.hint')}</span>
+      <!-- Any typed library: it takes the anime movies and shows side by side. -->
+      <div class="field">
+        <label for="lib-into-anime">{t('web.libraries.into.anime')}</label>
+        <select id="lib-into-anime" class="input" bind:value={form.into.anime}>
+          <option value="">{t('web.libraries.into.anime.none')}</option>
+          {#each libraries.filter((one) => one.type) as option (option.id)}
+            <option value={option.id}>{option.name}</option>
+          {/each}
+        </select>
+        <span class="muted hint">{t('web.libraries.into.anime.hint')}</span>
+      </div>
     </section>
 
     <section class="card" aria-labelledby="lib-mode">

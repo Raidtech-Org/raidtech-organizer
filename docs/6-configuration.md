@@ -135,7 +135,8 @@ for a show), ahead of `movie` and `series`. A work is an anime when TMDB files i
 with Japanese as its original language, or tags it with the keyword `anime`. Kinoshelf reads that in the
 work's details, which a profile writing NFO reads anyway; when TMDB cannot be asked, the work goes where its
 kind sends it. A file validated by hand follows the same rule unless a library is chosen for it. That
-library is offered for both kinds of work in Arrivals, and cannot be deleted while a folder names it.
+library is offered for both kinds of work in Arrivals, and cannot be deleted while a folder names it. In
+the web, it is "Anime goes to" in a downloads folder's settings ("With the movies and series" leaves it unset).
 
 ### Watching
 

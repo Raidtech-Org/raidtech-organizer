@@ -7,6 +7,8 @@ export type LibraryKind = 'movie' | 'series';
 export interface LibraryInto {
   readonly movie?: string;
   readonly series?: string;
+  /** A typed library of either type taking the anime movies and shows, ahead of the two above. */
+  readonly anime?: string;
 }
 
 /** A library's own folder and file names, a type at a time (see `POST /api/naming/preview`). */
@@ -146,7 +148,7 @@ export interface LibraryForm {
   type: LibraryKind;
   /** Arrival only: the ids of the libraries it sends to. */
   /** `''`: this kind is not sent anywhere (someone may keep only movies, or only series). */
-  into: { movie: string; series: string };
+  into: { movie: string; series: string; anime: string };
   /** In place only; `''` follows the global setting. */
   naming: Naming | '';
   metadata: Metadata | '';
@@ -174,9 +176,14 @@ export function libraryForm(
     name: library?.name ?? '',
     source: library?.source ?? '',
     type: library?.type ?? 'movie',
+    // No anime library by default: anime goes with its kind until someone names one.
     into: library?.into
-      ? { movie: library.into.movie ?? '', series: library.into.series ?? '' }
-      : { movie: first('movie'), series: first('series') },
+      ? {
+          movie: library.into.movie ?? '',
+          series: library.into.series ?? '',
+          anime: library.into.anime ?? '',
+        }
+      : { movie: first('movie'), series: first('series'), anime: '' },
     naming: library?.naming ?? '',
     metadata: library?.metadata ?? '',
     ownNames: library?.names != null,
@@ -237,6 +244,7 @@ export function libraryBody(
     const into = {
       ...(form.into.movie !== '' && { movie: form.into.movie }),
       ...(form.into.series !== '' && { series: form.into.series }),
+      ...(form.into.anime !== '' && { anime: form.into.anime }),
     };
     if (Object.keys(into).length === 0) {
       return { invalid: 'into' };

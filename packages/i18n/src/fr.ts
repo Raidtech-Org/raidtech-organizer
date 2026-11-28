@@ -1290,6 +1290,10 @@ export const fr: Record<keyof typeof en, string> = {
   'web.libraries.into.none': 'Aucune',
   'web.libraries.into.hint':
     'Les destinations par défaut : chaque fichier peut encore être envoyé vers une autre bibliothèque au moment de sa validation. Laissez « Aucune » pour un type que vous ne gérez pas : ses fichiers attendront alors dans les arrivées.',
+  'web.libraries.into.anime': 'Les animes vont dans',
+  'web.libraries.into.anime.none': 'Avec les films et les séries',
+  'web.libraries.into.anime.hint':
+    'Films et séries d’animation japonaise, ou marqués « anime » sur TMDB, rangés côte à côte dans cette bibliothèque, chacun à son format. Le reste suit les destinations ci-dessus.',
   'web.libraries.advanced': 'Avancé',
   'web.libraries.unsaved': 'Modifications non enregistrées',
   'web.libraries.close': 'Fermer',
@@ -1301,8 +1305,9 @@ export const fr: Record<keyof typeof en, string> = {
     'Aucun dossier de téléchargements pour l’instant. Ajoutez-en un si vos téléchargements atterrissent dans un dossier.',
   'web.libraries.summary.into.movie': 'Films → {name}',
   'web.libraries.summary.into.series': 'Séries → {name}',
+  'web.libraries.summary.into.anime': 'Animes → {name}',
   'web.libraries.invalid.into':
-    'Choisissez une bibliothèque de destination pour les films, les séries, ou les deux.',
+    'Choisissez une bibliothèque de destination pour les films, les séries ou les animes.',
   'web.settings.libraries.title': 'Dossiers',
   'web.settings.libraries.intro':
     'Les dossiers dont Kinoshelf s’occupe. Une bibliothèque contient vos fichiers finaux, ceux que votre lecteur affiche ; un dossier de téléchargements reçoit les fichiers à ranger et les envoie vers vos bibliothèques.',

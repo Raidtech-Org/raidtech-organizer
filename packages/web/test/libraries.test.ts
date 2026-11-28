@@ -64,11 +64,26 @@ describe('the library form', () => {
   });
 
   it('preselects the first library of each type for a new arrival folder', () => {
+    // No anime library by default: anime goes with its kind until someone names one.
     expect(libraryForm(undefined, 'arrival', [films, series]).into).toEqual({
       movie: 'films',
       series: 'series',
+      anime: '',
     });
-    expect(libraryForm(undefined, 'arrival').into).toEqual({ movie: '', series: '' });
+    expect(libraryForm(undefined, 'arrival').into).toEqual({ movie: '', series: '', anime: '' });
+  });
+
+  it('reads and sends the anime library of an arrival folder', () => {
+    const withAnime = { ...arrivals, into: { movie: 'films', series: 'series', anime: 'animes' } };
+    const form = libraryForm(withAnime);
+    expect(form.into).toEqual({ movie: 'films', series: 'series', anime: 'animes' });
+    expect(libraryBody(form, false)).toMatchObject({
+      into: { movie: 'films', series: 'series', anime: 'animes' },
+    });
+    // An anime library alone is a destination too.
+    expect(
+      libraryBody({ ...form, into: { movie: '', series: '', anime: 'animes' } }, true),
+    ).toMatchObject({ into: { anime: 'animes' } });
   });
 
   it('names a library after its folder when no name is given', () => {
@@ -123,17 +138,21 @@ describe('the library form', () => {
   it('refuses a relative source and a missing destination', () => {
     const arrival = libraryForm(arrivals);
     expect(libraryBody({ ...arrival, source: 'dl' }, false)).toEqual({ invalid: 'source' });
-    expect(libraryBody({ ...arrival, into: { movie: '', series: '' } }, false)).toEqual({
+    expect(libraryBody({ ...arrival, into: { movie: '', series: '', anime: '' } }, false)).toEqual({
       invalid: 'into',
     });
   });
 
   it('lets an arrival folder send to one kind only', () => {
     const arrival = libraryForm(arrivals);
-    expect(libraryBody({ ...arrival, into: { movie: 'films', series: '' } }, false)).toMatchObject({
+    expect(
+      libraryBody({ ...arrival, into: { movie: 'films', series: '', anime: '' } }, false),
+    ).toMatchObject({
       into: { movie: 'films' },
     });
-    expect(libraryBody({ ...arrival, into: { movie: '', series: 'series' } }, true)).toMatchObject({
+    expect(
+      libraryBody({ ...arrival, into: { movie: '', series: 'series', anime: '' } }, true),
+    ).toMatchObject({
       into: { series: 'series' },
     });
   });

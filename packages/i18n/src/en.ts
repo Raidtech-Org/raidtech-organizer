@@ -1247,6 +1247,10 @@ export const en = {
   'web.libraries.into.none': 'None',
   'web.libraries.into.hint':
     'The default destinations: each file can still be sent to another library when it is validated. Leave a kind on None if you do not keep it: its files then wait in Arrivals.',
+  'web.libraries.into.anime': 'Anime goes to',
+  'web.libraries.into.anime.none': 'With the movies and series',
+  'web.libraries.into.anime.hint':
+    'Japanese animated movies and shows, or those TMDB tags “anime”, side by side in this library, each in its own layout. Everything else follows the destinations above.',
   'web.libraries.advanced': 'Advanced',
   'web.libraries.close': 'Close',
   'web.libraries.unsaved': 'Unsaved changes',
@@ -1258,7 +1262,9 @@ export const en = {
     'There is no downloads folder yet. Add one if your downloads land in a folder.',
   'web.libraries.summary.into.movie': 'Movies → {name}',
   'web.libraries.summary.into.series': 'Series → {name}',
-  'web.libraries.invalid.into': 'Choose a destination library for the movies, the series, or both.',
+  'web.libraries.summary.into.anime': 'Anime → {name}',
+  'web.libraries.invalid.into':
+    'Choose a destination library for the movies, the series or the anime.',
   'web.settings.libraries.title': 'Folders',
   'web.settings.libraries.intro':
     'The folders Kinoshelf looks after. A library holds your final files, the ones your player shows; a downloads folder receives the files to put away and sends them to your libraries.',

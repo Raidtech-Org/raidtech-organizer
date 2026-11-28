@@ -62,6 +62,8 @@
         t('web.libraries.summary.into.movie', { name: nameOf(into.movie) }),
       into.series !== undefined &&
         t('web.libraries.summary.into.series', { name: nameOf(into.series) }),
+      into.anime !== undefined &&
+        t('web.libraries.summary.into.anime', { name: nameOf(into.anime) }),
     ]
       .filter((part) => part !== false)
       .join(' · ');
