@@ -45,6 +45,7 @@ export {
 export { GuessitParser, type GuessitParserOptions } from './parsing/guessit-parser.js';
 export { DEFAULT_THRESHOLD, type MatchingConfig, type ScoreWeights } from './matching/config.js';
 export { Matcher } from './matching/matcher.js';
+export { ANIMATION_GENRE_ID, isAnime, type AnimeTraits } from './matching/anime.js';
 export { titleSimilarity } from './matching/title-similarity.js';
 export {
   companionKindOf,

@@ -1423,7 +1423,12 @@ const libraryInto = {
   type: 'object',
   minProperties: 1,
   additionalProperties: false,
-  properties: { movie: { type: 'string', minLength: 1 }, series: { type: 'string', minLength: 1 } },
+  properties: {
+    movie: { type: 'string', minLength: 1 },
+    series: { type: 'string', minLength: 1 },
+    /** A typed library of either type taking the anime movies and shows, ahead of the two above. */
+    anime: { type: 'string', minLength: 1 },
+  },
 } as const;
 
 const nameTemplate = { type: 'string', minLength: 1 } as const;

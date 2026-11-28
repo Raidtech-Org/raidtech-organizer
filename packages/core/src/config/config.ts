@@ -75,9 +75,15 @@ const librarySchema = z
     /**
      * Ids of typed libraries, one per kind it sends to. A kind left out is one the owner does not
      * keep: its files wait in Arrivals with the reason instead of going to another library.
+     * `anime` names a typed library (of either type) that takes the anime movies and shows
+     * (`isAnime`) side by side, ahead of `movie` and `series`.
      */
     into: z
-      .strictObject({ movie: z.string().min(1).optional(), series: z.string().min(1).optional() })
+      .strictObject({
+        movie: z.string().min(1).optional(),
+        series: z.string().min(1).optional(),
+        anime: z.string().min(1).optional(),
+      })
       .optional(),
     /** Typed libraries only: an arrival folder takes the naming and metadata of its destination. */
     naming: namingSchema.optional(),
@@ -102,9 +108,10 @@ const librarySchema = z
     } else if (
       library.into !== undefined &&
       library.into.movie === undefined &&
-      library.into.series === undefined
+      library.into.series === undefined &&
+      library.into.anime === undefined
     ) {
-      problem('"into" needs a movie library, a series library, or both');
+      problem('"into" needs a movie library, a series library or an anime library');
     } else if (
       library.into !== undefined &&
       (library.naming !== undefined || library.metadata !== undefined)
@@ -193,6 +200,10 @@ const configSchema = z
         if (target !== undefined && byId.get(target)?.type !== kind) {
           problem(index, `"into.${kind}" must be the id of a library of type "${kind}"`);
         }
+      }
+      const anime = library.into?.anime;
+      if (anime !== undefined && byId.get(anime)?.type === undefined) {
+        problem(index, '"into.anime" must be the id of a library with a type');
       }
     });
   });

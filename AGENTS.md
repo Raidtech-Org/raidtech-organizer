@@ -725,6 +725,13 @@ one of two kinds, told apart by which of `type` / `into` it has (exactly one):
   (`SettingsOverrides.destMovies`/`destSeries` `null`: no fallback on the first library of that kind), the
   planner makes the item a conflict with `plan.no-movie-library` / `plan.no-series-library`, and Arrivals says so
   with a link to the settings. A scan of a typed library keeps laying a stray file of the other kind in place.
+- **Anime** (`into.anime`, `matching/anime.ts`): a typed library of either type that takes an arrival
+  folder's anime movies and shows side by side (`Service.accepts`: it takes both kinds, for `match`,
+  `destinationOptions` and duplicates). `isAnime` reads the work's details (`genreIds` has 16 and
+  `originalLanguage` is `ja`, or a keyword is `anime`), cached by the provider. `planArrivals` and a
+  validation with no library asked (`runMatch`) route there through `animeDestination` and store the
+  library as the file's `destination_library_id`, so later reads ask nothing. A provider failure routes by
+  kind, as before. Not done: an arrival whose kind has no `into` library is a conflict before it is routed.
 
 `threshold` and `watch` are allowed on both. Ids are generated from the name (`libraryId`) and never
 change; two libraries cannot share a source (`library.source-taken`); neither a source nor a job

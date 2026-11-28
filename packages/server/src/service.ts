@@ -3,6 +3,7 @@ import { lstat } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative } from 'node:path';
 import {
   buildProfile,
+  isAnime,
   libraryProfile,
   createPlan,
   GuessitParser,
@@ -206,6 +207,11 @@ export class Service {
   ): Promise<string[]> {
     const main =
       screenSize === undefined ? entry : { ...entry, parsed: { ...entry.parsed, screenSize } };
+    // Nobody said where: an anime goes to its folder's anime library, its release with it.
+    const anime =
+      libraryId === null && asked === undefined
+        ? (await this.animeDestination(entry, candidate))?.id
+        : undefined;
     const groups = new Map<string, { libraryId: string | null; files: Entry[] }>();
     const group = (id: string | null): Entry[] => {
       const key = id ?? '';
@@ -213,10 +219,10 @@ export class Service {
       groups.set(key, found);
       return found.files;
     };
-    group(libraryId).push(main);
+    group(anime ?? libraryId).push(main);
     for (const mate of mates) {
       try {
-        group(this.chosenLibrary(mate, candidate, asked)).push(mate);
+        group(anime ?? this.chosenLibrary(mate, candidate, asked)).push(mate);
       } catch {
         // See above.
       }
@@ -581,7 +587,7 @@ export class Service {
   destinationOptions(entry: Entry): LibraryConfig[] {
     const kind = kindOf(entry);
     return (this.deps.config.libraries ?? []).filter(
-      ({ type }) => type !== undefined && (kind === null || type === kind),
+      (library) => library.type !== undefined && (kind === null || this.accepts(library, kind)),
     );
   }
 
@@ -603,9 +609,15 @@ export class Service {
       if (kind === null || id === undefined || best?.id.id !== id) {
         continue;
       }
-      const planned = this.defaultLibrary(entry);
-      if (!planned || planned.type !== kind) {
+      const anime = await this.animeDestination(entry, toCandidate(best), job);
+      const planned = anime ?? this.defaultLibrary(entry, job);
+      if (!planned || !this.accepts(planned, kind)) {
         continue;
+      }
+      if (anime) {
+        // Stored like a choice made by hand, so every later read (Arrivals, a preview, the
+        // transfer) sends it there without asking the provider again.
+        this.deps.entries.setDestination(entry.id, anime.id);
       }
       // A file that cannot be planned (the provider is down) keeps its plan: the global profile's
       // one is still a good one.
@@ -666,7 +678,7 @@ export class Service {
     return kind !== null &&
       work?.provider === 'tmdb' &&
       libraryId !== null &&
-      this.typedLibrary(libraryId)?.type === kind
+      this.accepts(this.typedLibrary(libraryId), kind)
       ? this.deps.duplicates.verdict(entry, libraryId, work.id)
       : null;
   }
@@ -765,14 +777,53 @@ export class Service {
       if (!library) {
         throw new ApiError(404, 'library.not-found');
       }
-      if (library.type !== candidate.kind) {
+      if (!this.accepts(library, candidate.kind)) {
         throw new ApiError(422, 'library.wrong-type', { name: library.name });
       }
       return library.id;
     }
     const current = this.typedLibrary(entry.destinationLibraryId);
-    const chosen = current?.type === candidate.kind ? current : undefined;
+    const chosen = this.accepts(current, candidate.kind) ? current : undefined;
     return chosen?.id ?? null;
+  }
+
+  /**
+   * Whether a library takes this kind of work: a typed one of that type, or the anime library of an
+   * arrival folder (`into.anime`), which holds anime movies and shows side by side whatever its type.
+   */
+  private accepts(library: LibraryConfig | undefined, kind: 'movie' | 'series'): boolean {
+    if (library?.type === undefined) {
+      return false;
+    }
+    return (
+      library.type === kind ||
+      (this.deps.config.libraries ?? []).some(({ into }) => into?.anime === library.id)
+    );
+  }
+
+  /**
+   * The anime library of the folder an arrival came from, when the work is an anime (`isAnime`,
+   * read from its details: the provider caches them, and a profile writing NFO reads them anyway).
+   * Nothing when the folder names none, or when the provider cannot tell: the work then goes where
+   * its kind sends it, as before.
+   */
+  private async animeDestination(
+    entry: Entry,
+    candidate: Candidate,
+    job = this.deps.jobs.get(entry.jobId),
+  ): Promise<LibraryConfig | undefined> {
+    const libraries = this.deps.config.libraries ?? [];
+    const target = libraries.find(({ id }) => id === job?.libraryId)?.into?.anime;
+    const library = this.typedLibrary(target);
+    if (!library) {
+      return undefined;
+    }
+    try {
+      const details = await this.details(candidate.kind, candidate.id.id);
+      return details && isAnime(details) ? library : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /** Sets a file aside, and with it the rest of its release. */

@@ -66,6 +66,11 @@ export class FakeProvider implements MetadataProvider {
   readonly collectionInfos = new Map<number, CollectionInfo>();
   /** The work an IMDb id designates, for the tests of `findByImdbId`. */
   readonly imdbIds = new Map<string, Candidate>();
+  /** What a work's details say of its genres, language and keywords, by id (anime routing). */
+  readonly traits = new Map<
+    number,
+    { genreIds?: readonly number[]; originalLanguage?: string; tags?: readonly string[] }
+  >();
   readonly calls: { method: string; query?: SearchQuery; id?: ExternalId; season?: number }[] = [];
 
   constructor(
@@ -127,6 +132,7 @@ export class FakeProvider implements MetadataProvider {
             ...(this.movieCollections.has(id.id) && {
               collection: this.movieCollections.get(id.id) as MovieCollection,
             }),
+            ...this.traits.get(id.id),
           }
         : null,
     );
@@ -159,6 +165,7 @@ export class FakeProvider implements MetadataProvider {
             logoPath: '/logo.png',
             seasons: [],
             ...(found.year !== undefined && { firstAirDate: `${found.year}-01-01` }),
+            ...this.traits.get(id.id),
           }
         : null,
     );

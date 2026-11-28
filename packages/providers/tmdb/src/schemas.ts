@@ -109,7 +109,9 @@ const detailsBase = {
   backdrop_path: z.string().nullish(),
   vote_average: z.number().nullish(),
   vote_count: z.number().nullish(),
-  genres: z.array(named).nullish(),
+  // The ids too: unlike the names they do not depend on the language (anime routing).
+  genres: z.array(z.object({ id: z.number().int().nullish(), name: z.string() })).nullish(),
+  original_language: z.string().nullish(),
   production_companies: z.array(named).nullish(),
   production_countries: z.array(named).nullish(),
   credits: credits.nullish(),

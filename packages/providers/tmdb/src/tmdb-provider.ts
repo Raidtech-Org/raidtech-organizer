@@ -420,7 +420,8 @@ export class TmdbProvider implements MetadataProvider {
       tagline?: string | null | undefined;
       poster_path?: string | null | undefined;
       backdrop_path?: string | null | undefined;
-      genres?: readonly { name: string }[] | null | undefined;
+      genres?: readonly { id?: number | null | undefined; name: string }[] | null | undefined;
+      original_language?: string | null | undefined;
       production_companies?: readonly { name: string }[] | null | undefined;
       production_countries?: readonly { name: string }[] | null | undefined;
       credits?:
@@ -447,8 +448,11 @@ export class TmdbProvider implements MetadataProvider {
       ...(p.order != null && { order: p.order }),
       ...imageField('profilePath', p.profile_path),
     }));
+    const genreIds = (r.genres ?? []).flatMap((g) => (g.id == null ? [] : [g.id]));
     return {
       genres: (r.genres ?? []).map((g) => g.name),
+      ...(genreIds.length > 0 && { genreIds }),
+      ...(r.original_language && { originalLanguage: r.original_language }),
       studios: (r.production_companies ?? []).map((c) => c.name),
       countries: (r.production_countries ?? []).map((c) => c.name),
       cast,

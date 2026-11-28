@@ -400,6 +400,9 @@ describe('getMovieDetails and getSeriesDetails', () => {
       releaseDate: '2021-09-15',
       runtime: 155,
       genres: ['Science Fiction', 'Adventure'],
+      // The ids and the original language do not depend on the language asked (anime routing).
+      genreIds: [878, 12],
+      originalLanguage: 'en',
       studios: ['Legendary Pictures', 'Warner Bros. Pictures'],
       countries: ['Canada', 'United States of America'],
       rating: { value: 7.8, votes: 12000 },
@@ -487,6 +490,7 @@ describe('getMovieDetails and getSeriesDetails', () => {
       firstAirDate: '2022-06-23',
       status: 'Returning Series',
       genres: ['Drama', 'Comedy'],
+      genreIds: [18, 35],
       studios: ['FX Productions'],
       countries: [],
       posterPath: '/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg',

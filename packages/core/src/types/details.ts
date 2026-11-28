@@ -37,6 +37,10 @@ interface DetailsBase {
   readonly tagline?: string;
   readonly overview?: string;
   readonly genres: readonly string[];
+  /** The provider's ids of those genres, the same in every language (TMDB's Animation is 16). */
+  readonly genreIds?: readonly number[];
+  /** ISO 639-1 language the work was made in (`ja`), not the one asked for. */
+  readonly originalLanguage?: string;
   /** The provider's keywords (`body horror`, `satire`), in its language, usually English. */
   readonly tags: readonly string[];
   readonly studios: readonly string[];

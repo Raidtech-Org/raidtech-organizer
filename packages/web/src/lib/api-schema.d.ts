@@ -2524,6 +2524,7 @@ export interface paths {
                             into: {
                                 movie?: string;
                                 series?: string;
+                                anime?: string;
                             } | null;
                             /** @enum {string|null} */
                             naming: "with-id" | "no-id" | null;
@@ -2590,6 +2591,7 @@ export interface paths {
                         into?: {
                             movie?: string;
                             series?: string;
+                            anime?: string;
                         };
                         /** @enum {string} */
                         naming?: "with-id" | "no-id";
@@ -2625,6 +2627,7 @@ export interface paths {
                             into: {
                                 movie?: string;
                                 series?: string;
+                                anime?: string;
                             } | null;
                             /** @enum {string|null} */
                             naming: "with-id" | "no-id" | null;
@@ -2945,6 +2948,7 @@ export interface paths {
                         into?: {
                             movie?: string;
                             series?: string;
+                            anime?: string;
                         } | null;
                         /** @enum {string|null} */
                         naming?: "with-id" | "no-id" | null;
@@ -2980,6 +2984,7 @@ export interface paths {
                             into: {
                                 movie?: string;
                                 series?: string;
+                                anime?: string;
                             } | null;
                             /** @enum {string|null} */
                             naming: "with-id" | "no-id" | null;

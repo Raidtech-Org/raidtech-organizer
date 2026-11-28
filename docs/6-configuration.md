@@ -106,19 +106,19 @@ it was queued with, shown in the History.
 Each entry of `libraries` is either a library or an downloads folder (see
 [Concepts](1-web-ui.md#two-kinds-of-folders)).
 
-| Key         | Library (`type`)               | Downloads folder (`into`)                       |
-| ----------- | ------------------------------ | ----------------------------------------------- |
-| `id`        | required                       | required                                        |
-| `name`      | required                       | required                                        |
-| `source`    | the folder organized in place  | the folder files arrive in                      |
-| `type`      | `movie` or `series`            | —                                               |
-| `into`      | —                              | `{ movie?: <id>, series?: <id> }`, one at least |
-| `naming`    | overrides the global naming    | — (takes its destination's)                     |
-| `metadata`  | overrides the global metadata  | — (takes its destination's)                     |
-| `names`     | its own folder and file names  | — (takes its destination's)                     |
-| `mode`      | — (organized in place: `move`) | `copy` (default), `hardlink` or `move`          |
-| `threshold` | overrides the global threshold | overrides the global threshold                  |
-| `watch`     | —                              | `true` to submit what lands in `source`         |
+| Key         | Library (`type`)               | Downloads folder (`into`)                                     |
+| ----------- | ------------------------------ | ------------------------------------------------------------- |
+| `id`        | required                       | required                                                      |
+| `name`      | required                       | required                                                      |
+| `source`    | the folder organized in place  | the folder files arrive in                                    |
+| `type`      | `movie` or `series`            | —                                                             |
+| `into`      | —                              | `{ movie?: <id>, series?: <id>, anime?: <id> }`, one at least |
+| `naming`    | overrides the global naming    | — (takes its destination's)                                   |
+| `metadata`  | overrides the global metadata  | — (takes its destination's)                                   |
+| `names`     | its own folder and file names  | — (takes its destination's)                                   |
+| `mode`      | — (organized in place: `move`) | `copy` (default), `hardlink` or `move`                        |
+| `threshold` | overrides the global threshold | overrides the global threshold                                |
+| `watch`     | —                              | `true` to submit what lands in `source`                       |
 
 Rules the file enforces: ids are lowercase letters, digits and dashes and are generated from the
 name; two folders cannot share a source nor contain one another (`library.source-overlaps`); a source cannot be `/`, `/proc`, `/sys` or `/dev`; `into`
@@ -126,6 +126,16 @@ must name existing libraries of the right type. A library's profile is its own `
 else the global ones, else the defaults. `names` holds the masks of a type, all or none: `movieFolder` and
 `movieFile` for a movie library, `seriesFolder`, `seasonFolder` and `episodeFile` for a series library (see
 [Custom masks](5-output-options.md#custom-masks)); a mask that is not usable makes the file invalid.
+
+### Anime
+
+`into.anime` names a library (of either type) that takes the **anime movies and shows** of a downloads
+folder, side by side, each laid out as its kind wants (`Title (Year)/…` for a movie, `Title (Year)/Season 01/…`
+for a show), ahead of `movie` and `series`. A work is an anime when TMDB files it under Animation (genre 16)
+with Japanese as its original language, or tags it with the keyword `anime`. Kinoshelf reads that in the
+work's details, which a profile writing NFO reads anyway; when TMDB cannot be asked, the work goes where its
+kind sends it. A file validated by hand follows the same rule unless a library is chosen for it. That
+library is offered for both kinds of work in Arrivals, and cannot be deleted while a folder names it.
 
 ### Watching
 

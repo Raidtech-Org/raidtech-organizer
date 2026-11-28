@@ -141,7 +141,7 @@ export interface LibraryContext {
 }
 
 type Kind = 'movie' | 'series';
-type Into = { movie?: string; series?: string };
+type Into = { movie?: string; series?: string; anime?: string };
 type Mode = 'copy' | 'hardlink' | 'move';
 
 interface CreateBody {
@@ -592,7 +592,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       await write((current) => {
         find(current, id);
         const user = (current.libraries ?? []).find(
-          ({ into }) => into?.movie === id || into?.series === id,
+          ({ into }) => into?.movie === id || into?.series === id || into?.anime === id,
         );
         if (user) {
           throw new ApiError(409, 'library.in-use', { name: user.name });
