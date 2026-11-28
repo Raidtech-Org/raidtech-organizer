@@ -130,6 +130,38 @@ export interface Preview {
 export type QueueStatus =
   'ready' | 'to-validate' | 'nothing-found' | 'conflict' | 'failed' | 'present';
 
+type LibraryChoice = Pick<Arrival, 'sourceId' | 'destination' | 'destinationOptions'>;
+
+/**
+ * The library a file of a library stays in when nobody picks another: its own, when it is one of
+ * its options. A library of anime takes shows and movies alike, so the first option is not always
+ * the file's own: validating an anime of that library must not send it to the series library.
+ */
+function ownLibrary(arrival: LibraryChoice): string | undefined {
+  if (arrival.destination.libraryId !== null) {
+    return undefined;
+  }
+  return arrival.destinationOptions.some(({ id }) => id === arrival.sourceId)
+    ? (arrival.sourceId ?? undefined)
+    : undefined;
+}
+
+/** The library the menu starts on: where the file goes by default, its own for a library's file. */
+export function defaultLibrary(arrival: LibraryChoice): string {
+  return (
+    arrival.destination.libraryId ?? ownLibrary(arrival) ?? arrival.destinationOptions[0]?.id ?? ''
+  );
+}
+
+/**
+ * The library to send with a validation: only one other than the default, which the server
+ * knows (a library's file staying in its own library is organized in place).
+ */
+export function pickedLibrary(arrival: LibraryChoice, library: string): string | undefined {
+  const fallback = arrival.destination.libraryId ?? ownLibrary(arrival);
+  return library !== '' && library !== fallback ? library : undefined;
+}
+
 /** What a file is waiting for. A failed transfer says so first: it needs a look, not a choice. */
 export function statusOf(arrival: Pick<Arrival, 'state' | 'error' | 'conflicts'>): QueueStatus {
   if (arrival.error) {

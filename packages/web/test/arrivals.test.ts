@@ -3,7 +3,9 @@ import { ApiError } from '../src/lib/api.js';
 import { en, fr } from '@kinoshelf/i18n';
 import {
   STATUS_LABEL,
+  defaultLibrary,
   detectPresent,
+  pickedLibrary,
   folderOf,
   posterUrl,
   groupReleases,
@@ -69,6 +71,33 @@ describe('libraryLinkOf', () => {
     expect(libraryLinkOf({ ...duplicate, tmdbId: 77, season: 2 }, 'series')).toBe(
       '/libraries/films?open=77&seasons=77:2',
     );
+  });
+});
+
+describe('defaultLibrary and pickedLibrary', () => {
+  // An anime of the Animes library: the series library comes first among its options.
+  const anime = arrival({
+    kind: 'series',
+    sourceId: 'animes',
+    destination: { libraryId: null },
+    destinationOptions: [
+      { id: 'series', name: 'Series' },
+      { id: 'animes', name: 'Animes' },
+    ],
+  });
+
+  it("starts a library's file on its own library, and sends nothing while it stays there", () => {
+    expect(defaultLibrary(anime)).toBe('animes');
+    expect(pickedLibrary(anime, 'animes')).toBeUndefined();
+    expect(pickedLibrary(anime, 'series')).toBe('series');
+  });
+
+  it('starts an arrival on its default destination, else on its first option', () => {
+    expect(defaultLibrary(arrival())).toBe('films');
+    expect(pickedLibrary(arrival(), 'films')).toBeUndefined();
+    const sent = arrival({ sourceId: null, destination: { libraryId: null } });
+    expect(defaultLibrary(sent)).toBe('films');
+    expect(pickedLibrary(sent, 'films')).toBe('films');
   });
 });
 

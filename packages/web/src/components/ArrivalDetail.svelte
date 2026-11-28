@@ -5,8 +5,10 @@
   import { validations } from '../lib/validations.svelte.js';
   import { t } from '../lib/i18n.svelte.js';
   import {
+    defaultLibrary,
     folderOf,
     libraryLinkOf,
+    pickedLibrary,
     QUEUE_CHIP,
     STATUS_LABEL,
     releaseName,
@@ -62,7 +64,7 @@
   let kind = $state<'' | 'movie' | 'series'>('');
   let busy = $state(false);
   /* svelte-ignore state_referenced_locally */
-  let library = $state(entry.destination.libraryId ?? entry.destinationOptions[0]?.id ?? '');
+  let library = $state(defaultLibrary(entry));
   /** `''`: automatic, from the name and then from the file. */
   let screenSize = $state('');
   let failure = $state<unknown>(undefined);
@@ -113,9 +115,7 @@
   });
   const name = $derived(label(entry, siblings));
   /** Only a library other than the default one is a choice; the server knows the default. */
-  const chosenLibrary = $derived(
-    library !== '' && library !== entry.destination.libraryId ? library : undefined,
-  );
+  const chosenLibrary = $derived(pickedLibrary(entry, library));
   const chosenSize = $derived(screenSize === '' ? undefined : screenSize);
   const conflicts = $derived(preview?.conflicts ?? []);
   /**
