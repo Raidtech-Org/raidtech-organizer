@@ -19,6 +19,10 @@ in a command line. Add `--apply` to also transfer what is matched with confidenc
 | SABnzbd      | post-processing script                                 | `kinoshelf submit "$1"` (final folder)                                                                 |
 | rTorrent     | `.rtorrent.rc`                                         | `method.set_key = event.download.finished,kinoshelf,"execute.throw.bg=kinoshelf,submit,$d.base_path="` |
 
+**JDownloader** extracts archives after a download, in the folder it downloaded to: two Event Scripter
+scripts move what is finished (downloaded, or extracted) to a watched folder instead, see
+[contrib/jdownloader](../contrib/jdownloader/README.md).
+
 ### Client in another container
 
 The client then has no `kinoshelf` command. Make the same call over HTTP:
