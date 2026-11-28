@@ -6,8 +6,15 @@
 //
 // Set DONE to the watched folder as JDownloader sees it (inside its container: under /output).
 // It must be on the same file system as the extraction folder, so a move is only a rename.
+// INCOMING is JDownloader's download folder: the package folders left empty in it are removed,
+// never INCOMING itself.
 
 var DONE = '/output/termines';
+var INCOMING = '/output/en-cours';
+// An empty folder this script did not empty itself is removed only once it has been quiet this
+// long: one JDownloader has just made for a download about to start is left alone. The package
+// folder of an archive JDownloader deletes after its extraction goes at a later run.
+var QUIET_MS = 10 * 60 * 1000;
 
 /** A folder name with nothing a file system refuses. */
 function safeName(name) {
@@ -32,6 +39,49 @@ function moveInto(path, folder) {
   var moved = file.moveTo(folder);
   log('Raidtech: ' + (moved ? 'moved ' : 'could not move ') + path + ' -> ' + folder);
   return moved;
+}
+
+/** The folder `path` is in. */
+function parentOf(path) {
+  return String(path).replace(/[\/\\][^\/\\]*$/, '');
+}
+
+/** True for a folder strictly inside INCOMING. */
+function insideIncoming(path) {
+  return String(path).indexOf(String(INCOMING).replace(/[\/\\]+$/, '') + '/') === 0;
+}
+
+/** Removes `folder` when it is an empty folder inside INCOMING; true when it went. */
+function removeIfEmpty(folder) {
+  var dir = getPath(folder);
+  if (!insideIncoming(folder) || !dir.isDirectory() || dir.getChildren().length > 0) {
+    return false;
+  }
+  // Java's delete removes a folder only when it is empty.
+  var removed = dir.delete();
+  log('Raidtech: ' + (removed ? 'removed empty folder ' : 'could not remove ') + folder);
+  return removed;
+}
+
+/** Removes `folder`, then its parents, while they are empty and inside INCOMING. */
+function clearUp(folder) {
+  while (removeIfEmpty(folder)) {
+    folder = parentOf(folder);
+  }
+}
+
+/** Removes the empty folders under `folder` quiet for QUIET_MS (an archive deleted after its extraction). */
+function sweep(folder) {
+  var children = getPath(folder).getChildren();
+  for (var i = 0; i < children.length; i++) {
+    var child = children[i];
+    if (child.isDirectory()) {
+      sweep(child.getPath());
+      if (new Date().getTime() - child.getModifiedDate() > QUIET_MS) {
+        removeIfEmpty(child.getPath());
+      }
+    }
+  }
 }
 
 /** The package the archive came in, by its first part; the archive's own name otherwise. */
@@ -59,5 +109,8 @@ var root = archive.getExtractToFolder();
 var extracted = archive.getExtractedFilePaths();
 for (var i = 0; i < extracted.length; i++) {
   var path = extracted[i].getPath();
-  moveInto(path, folderFor(path, root, target));
+  if (moveInto(path, folderFor(path, root, target))) {
+    clearUp(parentOf(path));
+  }
 }
+sweep(INCOMING);

@@ -7,9 +7,13 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,11 +36,26 @@ function downloads(files) {
   return root;
 }
 
-/** FilePathSandbox: `moveTo(folder)` keeps the name and creates the folder, as Java's does. */
+/**
+ * FilePathSandbox: `moveTo(folder)` keeps the name and creates the folder, as Java's does;
+ * `delete()` removes a folder only when it is empty, as Java's `File.delete()`.
+ */
 const getPath = (path) => ({
   getPath: () => path,
   getName: () => basename(path),
   exists: () => existsSync(path),
+  isDirectory: () => existsSync(path) && statSync(path).isDirectory(),
+  getChildren: () =>
+    existsSync(path) ? readdirSync(path).map((name) => getPath(join(path, name))) : [],
+  getModifiedDate: () => statSync(path).mtimeMs,
+  delete() {
+    try {
+      rmdirSync(path);
+      return true;
+    } catch {
+      return false;
+    }
+  },
   moveTo(folder) {
     mkdirSync(folder, { recursive: true });
     renameSync(path, join(folder, basename(path)));
@@ -44,13 +63,21 @@ const getPath = (path) => ({
   },
 });
 
-/** Runs a script with JDownloader's variables; `DONE` points into the test folder. */
+/** Makes `path` look untouched for an hour. */
+const quiet = (path) => {
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  utimesSync(path, hourAgo, hourAgo);
+};
+
+/** Runs a script with JDownloader's variables; `DONE` and `INCOMING` point into the test folder. */
 function run(name, variables) {
   const done = join(root, 'termines');
-  const code = script(name).replace(
-    "var DONE = '/output/termines';",
-    `var DONE = ${JSON.stringify(done)};`,
-  );
+  const code = script(name)
+    .replace("var DONE = '/output/termines';", `var DONE = ${JSON.stringify(done)};`)
+    .replace(
+      "var INCOMING = '/output/en-cours';",
+      `var INCOMING = ${JSON.stringify(join(root, 'en-cours'))};`,
+    );
   const logged = [];
   const names = Object.keys(variables);
   new Function(...names, 'getPath', 'log', code)(
@@ -112,6 +139,39 @@ describe('raidtech-package-finished.js', () => {
     assert.equal(readFileSync(join(dir, 'en-cours', 'Pkg', 'Dune.mkv'), 'utf8'), 'new');
     assert.match(logged.join('\n'), /already in/);
   });
+
+  it('removes the package folder it emptied, never the download folder itself', () => {
+    const dir = downloads({ 'en-cours/Pkg/Dune.mkv': 'video' });
+    run('raidtech-package-finished.js', {
+      package: {
+        getName: () => 'Pkg',
+        getDownloadLinks: () => [link(join(dir, 'en-cours', 'Pkg', 'Dune.mkv'))],
+      },
+    });
+    assert.ok(!existsSync(join(dir, 'en-cours', 'Pkg')));
+    assert.ok(existsSync(join(dir, 'en-cours')));
+  });
+
+  it('removes the other empty folders only once they have been quiet', () => {
+    const dir = downloads({ 'en-cours/Pkg/Dune.mkv': 'video', 'en-cours/Busy/Late.mkv.part': 'x' });
+    mkdirSync(join(dir, 'en-cours', 'Old', 'Subs'), { recursive: true });
+    mkdirSync(join(dir, 'en-cours', 'Fresh'));
+    quiet(join(dir, 'en-cours', 'Old', 'Subs'));
+    quiet(join(dir, 'en-cours', 'Old'));
+    quiet(join(dir, 'en-cours', 'Busy'));
+    run('raidtech-package-finished.js', {
+      package: {
+        getName: () => 'Pkg',
+        getDownloadLinks: () => [link(join(dir, 'en-cours', 'Pkg', 'Dune.mkv'))],
+      },
+    });
+    // `Old/Subs` went; `Old` changed when it did, so it waits for a later run.
+    assert.ok(!existsSync(join(dir, 'en-cours', 'Old', 'Subs')));
+    assert.ok(existsSync(join(dir, 'en-cours', 'Old')));
+    // Just made (a download about to start), or with a file in it: left alone.
+    assert.ok(existsSync(join(dir, 'en-cours', 'Fresh')));
+    assert.ok(existsSync(join(dir, 'en-cours', 'Busy', 'Late.mkv.part')));
+  });
 });
 
 describe('raidtech-archive-extracted.js', () => {
@@ -145,6 +205,9 @@ describe('raidtech-archive-extracted.js', () => {
     // The archive itself and another archive's file stay where they are.
     assert.ok(existsSync(join(pkg, 'Movie.part1.rar')));
     assert.ok(existsSync(join(pkg, 'Other.mkv')));
+    // `Subs` was emptied by the move; the package folder still holds files.
+    assert.ok(!existsSync(join(pkg, 'Subs')));
+    assert.ok(existsSync(pkg));
   });
 
   it("takes the archive's name when its parts belong to no package", () => {
