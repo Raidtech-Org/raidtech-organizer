@@ -17,6 +17,7 @@ import {
   partition,
   tally,
   scanPercent,
+  seriesView,
   showsUrl,
   showStatusKey,
   type ScanProgress,
@@ -46,6 +47,23 @@ describe('itemsUrl', () => {
       itemsUrl('films', { state: 'rename', multi: true, sort: 'year', dir: 'asc', limit: 50 }),
     ).toBe('/api/libraries/films/items?state=rename&multi=true&sort=year&dir=asc&limit=50');
     expect(itemsUrl('films', { multi: false, limit: 50 })).not.toContain('multi');
+  });
+
+  it('asks a series library for the movies it holds apart', () => {
+    expect(itemsUrl('animes', { kind: 'movie', state: 'rename', limit: 50 })).toBe(
+      '/api/libraries/animes/items?kind=movie&state=rename&limit=50',
+    );
+  });
+});
+
+describe('seriesView', () => {
+  it('reads a series library as its shows, or as its movies when asked and it holds some', () => {
+    expect(seriesView('series', null, 2)).toBe('shows');
+    expect(seriesView('series', 'films', 2)).toBe('movies');
+    // Nothing to show apart: the shows, whatever the link says.
+    expect(seriesView('series', 'films', 0)).toBe('shows');
+    // A movie library has no such choice.
+    expect(seriesView('movie', 'films', 2)).toBeUndefined();
   });
 });
 

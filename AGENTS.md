@@ -732,6 +732,10 @@ one of two kinds, told apart by which of `type` / `into` it has (exactly one):
   validation with no library asked (`runMatch`) route there through `animeDestination` and store the
   library as the file's `destination_library_id`, so later reads ask nothing. A provider failure routes by
   kind, as before. Not done: an arrival whose kind has no `into` library is a conflict before it is routed.
+  The tree of a series library holds shows only, so its identified movies (`m<id>` works, `MOVIE_WORK`) are
+  listed apart: `GET .../items?kind=movie` pages and counts them as a movie library (`movies` of `page`,
+  `movieCounts`), every page giving `library.movies`, and the web's `seriesView` offers Shows | Movies
+  (`?vue=films`) only when there are some.
 
 `threshold` and `watch` are allowed on both. Ids are generated from the name (`libraryId`) and never
 change; two libraries cannot share a source (`library.source-taken`); neither a source nor a job

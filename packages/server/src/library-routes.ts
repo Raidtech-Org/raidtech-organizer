@@ -706,6 +706,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       collection?: string;
       sort?: ItemSort;
       dir?: SortDirection;
+      kind?: 'movie';
     };
   }>(
     '/api/libraries/:id/items',
@@ -723,7 +724,10 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
           'that writes NFO, `collections` is true and `collection` (a key `tmdb:<id>` or ' +
           '`custom:<name>`, see `GET /api/libraries/{id}/collections`) narrows the list to the ' +
           'movies filed under it. `sort` orders it (`title`, `year`), `dir` (`asc` or `desc`) ' +
-          'turning it over; each sort has its own default direction.',
+          'turning it over; each sort has its own default direction. `kind=movie` lists the ' +
+          'identified movies only, as a movie library does, with their counts: what a series ' +
+          'library holds of them (an anime library takes both kinds), `library.movies` of any page ' +
+          'saying how many.',
         params: idParams,
         querystring: {
           type: 'object',
@@ -734,6 +738,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
             collection: { type: 'string', minLength: 1 },
             sort: { type: 'string', enum: ITEM_SORTS },
             dir: { type: 'string', enum: SORT_DIRECTIONS },
+            kind: { type: 'string', enum: ['movie'] },
             ...paging,
           },
         },
@@ -753,11 +758,16 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
             properties: {
               library: {
                 type: 'object',
-                required: ['writes', 'collections'],
+                required: ['writes', 'collections', 'movies'],
                 properties: {
                   collections: {
                     type: 'boolean',
                     description: 'The library files its movies under collections (it writes NFO).',
+                  },
+                  movies: {
+                    type: 'integer',
+                    description:
+                      'Identified movies a series library holds (`kind=movie` lists them); 0 for a movie library.',
                   },
                   writes: {
                     type: 'object',
@@ -834,15 +844,19 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
         throw new ApiError(409, 'library.not-typed');
       }
       const profile = buildProfile(libraryProfile(library, store.config));
-      const { state, multi, q, limit, offset, collection, sort, dir } = request.query;
+      const { state, multi, q, limit, offset, collection, sort, dir, kind } = request.query;
       // A collection exists for a player only through the NFO: without one there is nothing to show.
       const collections = hasCollections(library, store.config);
+      const series = library.type === 'series';
+      // The movies a series library holds (an anime library), listed as a movie library lists them.
+      const movies = series && kind === 'movie';
       const page = items.page(library.id, {
         ...(state && { filter: state }),
         ...(multi && { multi }),
         ...(collections && collection && { collection }),
+        ...(movies && { movies }),
         // A series library's files to validate are listed as the groups a validation settles.
-        ...(library.type === 'series' && { grouped: true }),
+        ...(series && !movies && { grouped: true }),
         ...(sort && { sort }),
         ...(dir && { dir }),
         ...(q && { query: q }),
@@ -859,7 +873,11 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
       const last = jobs.lastScan(library.id, library.source);
       const running = last?.status === 'queued' || last?.status === 'running' ? last : undefined;
       return {
-        library: { writes: profileWrites(profile, library.type), collections },
+        library: {
+          writes: profileWrites(profile, movies ? 'movie' : library.type),
+          collections,
+          movies: series ? items.movieCount(library.id) : 0,
+        },
         // A scan that found nothing leaves no row, yet it did end.
         scannedAt:
           items.scannedAt(library.id) ?? (last?.status === 'done' ? last.finishedAt : null),
@@ -873,7 +891,7 @@ export function registerLibraryRoutes(api: FastifyInstance, ctx: LibraryContext)
             }
           : null,
         transfer: ctx.progress.runningTransfer() ?? null,
-        counts: items.counts(library.id, library.type === 'series'),
+        counts: movies ? items.movieCounts(library.id) : items.counts(library.id, series),
         total: page.total,
         groups: page.groups,
         items: page.works.map((work) => {

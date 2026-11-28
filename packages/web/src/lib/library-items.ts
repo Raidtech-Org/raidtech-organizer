@@ -152,6 +152,8 @@ export interface ItemsPage {
     };
     /** The library files its movies under collections: it writes NFO. */
     readonly collections: boolean;
+    /** Identified movies a series library holds (an anime library), listed with `kind: 'movie'`. */
+    readonly movies: number;
   };
   /** `null` until a scan of the source has ended. */
   readonly scannedAt: string | null;
@@ -177,6 +179,8 @@ export const PAGE_SIZE = 50;
 export const MAX_SELECTION = 5000;
 
 export interface ItemsQuery {
+  /** A series library's movies, listed as a movie library lists its own. */
+  readonly kind?: 'movie' | undefined;
   readonly state?: ItemFilter | undefined;
   /** Only the movies held in several versions, whatever the state. */
   readonly multi?: boolean | undefined;
@@ -192,9 +196,10 @@ export interface ItemsQuery {
 
 export function itemsUrl(
   libraryId: string,
-  { state, multi, collection, sort, dir, q, limit, offset }: ItemsQuery,
+  { kind, state, multi, collection, sort, dir, q, limit, offset }: ItemsQuery,
 ): string {
   const parameters = [
+    ...(kind ? [`kind=${kind}`] : []),
     ...(state ? [`state=${state}`] : []),
     ...(multi ? ['multi=true'] : []),
     ...(collection ? [`collection=${encodeURIComponent(collection)}`] : []),
@@ -205,6 +210,22 @@ export function itemsUrl(
     ...(offset ? [`offset=${offset}`] : []),
   ];
   return `/api/libraries/${libraryId}/items?${parameters.join('&')}`;
+}
+
+/**
+ * What a series library shows: its tree of shows, or (`?vue=films`) the movies it holds, which the
+ * tree leaves out; an anime library takes both kinds. Only when there are movies to show: a link
+ * kept from before reads as the shows. `undefined` for a movie library, which has no such choice.
+ */
+export function seriesView(
+  type: 'movie' | 'series' | null | undefined,
+  asked: string | null,
+  movies: number,
+): 'shows' | 'movies' | undefined {
+  if (type !== 'series') {
+    return undefined;
+  }
+  return asked === 'films' && movies > 0 ? 'movies' : 'shows';
 }
 
 /** What a version of a show holds of the episodes all the versions hold together. */

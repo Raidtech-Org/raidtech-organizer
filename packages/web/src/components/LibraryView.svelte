@@ -25,6 +25,7 @@
     lastScanFailed,
     libraryItems,
     scanPercent,
+    seriesView,
     type BulkAction,
     type ItemFilter,
     type ItemState,
@@ -147,9 +148,15 @@
       .flatMap((item) => versionsToRun(item, mode));
   });
 
-  // A series library always reads as a tree of shows, whatever the tab: the tab narrows the shows
-  // (and its counts are in shows). A movie library is a flat list of files.
-  const isSeries = $derived(library.type === 'series');
+  // A series library reads as a tree of shows, whatever the tab: the tab narrows the shows (and its
+  // counts are in shows). A movie library is a flat list of files. The movies a series library holds
+  // (an anime library takes both kinds) are left out of the tree: `?vue=films` lists them as a movie
+  // library lists its own.
+  /** What every page says of them: the choice shows only when there are some. */
+  let heldMovies = $state(0);
+  const seriesMode = $derived(seriesView(library.type, router.query.get('vue'), heldMovies));
+  const isSeries = $derived(seriesMode === 'shows');
+  const moviesOfSeries = $derived(seriesMode === 'movies');
   const states: readonly ShowFilter[] = $derived(isSeries ? SERIES_FILTERS : ITEM_FILTERS);
   // The filters and the sort live in the URL (`?state=review&multi=1&collection=in&sort=year&dir=asc`):
   // a link keeps them, and so does a reload.
@@ -209,7 +216,7 @@
   }
 
   const asked = (): string =>
-    `${filter ?? ''}|${multi}|${collectionFilter ?? ''}|${order.sort}|${order.dir}`;
+    `${seriesMode ?? ''}|${filter ?? ''}|${multi}|${collectionFilter ?? ''}|${order.sort}|${order.dir}`;
   let shown = untrack(asked);
   $effect(() => {
     const current = asked();
@@ -253,6 +260,7 @@
     try {
       // The tree reads its shows itself: here only the counts and the scan are wanted.
       const answer = await libraryItems.page(library.id, {
+        kind: moviesOfSeries ? 'movie' : undefined,
         state: isSeries ? undefined : (filter as ItemFilter | undefined),
         multi: isSeries ? undefined : multi,
         collection: isSeries ? undefined : collectionFilter,
@@ -263,6 +271,7 @@
       });
       if (ticket === latest) {
         page = answer;
+        heldMovies = answer.library.movies;
         failure = undefined;
       }
       if (answer.library.collections && ticket === latest) {
@@ -361,6 +370,33 @@
     <div class="identity">
       <div class="titlebar">
         <h2>{library.name}</h2>
+        {#if seriesMode !== undefined && heldMovies > 0}
+          <div class="segments" role="radiogroup" aria-label={t('web.library.kinds.label')}>
+            <label class="segment" class:on={isSeries}>
+              <input
+                type="radio"
+                name="library-kind"
+                checked={isSeries}
+                onchange={() => {
+                  router.setQuery({ vue: undefined, state: undefined, multi: undefined });
+                }}
+              />
+              {t('web.library.kinds.shows')}
+            </label>
+            <label class="segment" class:on={moviesOfSeries}>
+              <input
+                type="radio"
+                name="library-kind"
+                checked={moviesOfSeries}
+                onchange={() => {
+                  router.setQuery({ vue: 'films', state: undefined, multi: undefined });
+                }}
+              />
+              {t('web.library.kinds.movies')}
+              <span class="count">{heldMovies}</span>
+            </label>
+          </div>
+        {/if}
         {#if hasCollections}
           <div class="segments" role="radiogroup" aria-label={t('web.collections.view.label')}>
             <label class="segment" class:on={view === 'films'}>

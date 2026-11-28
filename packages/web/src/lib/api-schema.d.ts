@@ -3487,7 +3487,7 @@ export interface paths {
         };
         /**
          * What a library holds, as its last scan saw it
-         * @description Read from the snapshot a scan leaves, never from the disk: listing costs nothing, and transfers and undos keep it in step. `state` filters (`missing-nfo` and `missing-artwork` look at the files, so one without either shows under both); `q` matches the title or the file name; `multi=true` keeps the works held in several versions, whatever the state. `counts` do not depend on the filters. `scannedAt` is `null` until a scan of the source has ended; `scan` is the one queued or running. `writes` says which columns the profile gives a page. In a movie library that writes NFO, `collections` is true and `collection` (a key `tmdb:<id>` or `custom:<name>`, see `GET /api/libraries/{id}/collections`) narrows the list to the movies filed under it. `sort` orders it (`title`, `year`), `dir` (`asc` or `desc`) turning it over; each sort has its own default direction.
+         * @description Read from the snapshot a scan leaves, never from the disk: listing costs nothing, and transfers and undos keep it in step. `state` filters (`missing-nfo` and `missing-artwork` look at the files, so one without either shows under both); `q` matches the title or the file name; `multi=true` keeps the works held in several versions, whatever the state. `counts` do not depend on the filters. `scannedAt` is `null` until a scan of the source has ended; `scan` is the one queued or running. `writes` says which columns the profile gives a page. In a movie library that writes NFO, `collections` is true and `collection` (a key `tmdb:<id>` or `custom:<name>`, see `GET /api/libraries/{id}/collections`) narrows the list to the movies filed under it. `sort` orders it (`title`, `year`), `dir` (`asc` or `desc`) turning it over; each sort has its own default direction. `kind=movie` lists the identified movies only, as a movie library does, with their counts: what a series library holds of them (an anime library takes both kinds), `library.movies` of any page saying how many.
          */
         get: {
             parameters: {
@@ -3498,6 +3498,7 @@ export interface paths {
                     collection?: string;
                     sort?: "title" | "year";
                     dir?: "asc" | "desc";
+                    kind?: "movie";
                     limit?: number;
                     offset?: number;
                 };
@@ -3519,6 +3520,8 @@ export interface paths {
                             library: {
                                 /** @description The library files its movies under collections (it writes NFO). */
                                 collections: boolean;
+                                /** @description Identified movies a series library holds (`kind=movie` lists them); 0 for a movie library. */
+                                movies: number;
                                 writes: {
                                     nfo: boolean;
                                     artwork: boolean;

@@ -252,6 +252,8 @@ describe('GET /api/libraries/:id/items', () => {
     expect(body.library).toEqual({
       writes: { nfo: true, artwork: true, logo: true, thumb: false },
       collections: true,
+      // A movie library holds no movies apart from its own list.
+      movies: 0,
     });
     expect(body.scannedAt).toEqual(expect.any(String));
     expect(body.scan).toBeNull();
@@ -490,6 +492,8 @@ describe('the logo of a library item', () => {
     expect(body.library).toEqual({
       writes: { nfo: true, artwork: true, logo: true, thumb: false },
       collections: true,
+      // A movie library holds no movies apart from its own list.
+      movies: 0,
     });
     const byPath = new Map(body.items.map((item) => [item.path, item]));
     expect(byPath.get(alien)).toMatchObject({ poster: true, fanart: true, logo: false });

@@ -705,6 +705,11 @@ export class LibraryItemStore {
       /** Only the movies filed under this collection (`tmdb:<id>` or `custom:<name>`). */
       collection?: string;
       /**
+       * Only the movies identified with a work id (`m<id>` works): what a series library holds of
+       * them (an anime library takes both kinds), which its tree of shows leaves out.
+       */
+      movies?: boolean;
+      /**
        * A series library's files waiting for a person: one row per group a validation settles (a
        * release's episodes of one series), so a page counts series and not episodes.
        */
@@ -732,6 +737,7 @@ export class LibraryItemStore {
     // in this state" and "several settled files" are both read there.
     const where = [
       'library_id = ?',
+      ...(options.movies === true ? [MOVIE_WORK] : []),
       ...(options.collection === undefined ? [] : ['collection_key = ?']),
       ...(options.query
         ? [
@@ -916,6 +922,30 @@ export class LibraryItemStore {
       .all(libraryId);
   }
 
+  /**
+   * The tabs of what a series library holds of identified movies (`movies` of `page`): counted as a
+   * movie library counts, in movies. They belong to no show, so nothing of the shows is counted.
+   */
+  movieCounts(libraryId: string): ItemCounts {
+    return {
+      ...this.memo(libraryId, 'counts:held-movies', () =>
+        this.countsOfRows(libraryId, false, true),
+      ),
+    };
+  }
+
+  /** How many movies identified with a work id a library holds, for a series library to offer them. */
+  movieCount(libraryId: string): number {
+    this.settleWorks(libraryId);
+    return (
+      this.database
+        .prepare<[string], { n: number }>(
+          `SELECT COUNT(*) AS n FROM library_works WHERE library_id = ? AND ${MOVIE_WORK}`,
+        )
+        .get(libraryId)?.n ?? 0
+    );
+  }
+
   /** What each filter holds, for the tabs of the page. */
   counts(libraryId: string, series = false): ItemCounts {
     // What the rows alone give is kept until they change; the rest reads other tables, which other
@@ -939,7 +969,7 @@ export class LibraryItemStore {
   }
 
   /** The counts that depend on `library_items` only (the two the files waiting for a person need are set apart). */
-  private countsOfRows(libraryId: string, series: boolean): ItemCounts {
+  private countsOfRows(libraryId: string, series: boolean, movies = false): ItemCounts {
     const counts = { all: 0, 'missing-episodes': 0, 'missing-show-files': 0 } as ItemCounts;
     if (series) {
       // A series library reads as a tree of shows, so its tabs count shows.
@@ -962,7 +992,7 @@ export class LibraryItemStore {
         `SELECT COUNT(*) AS total, SUM(has_review) AS review, SUM(has_rename) AS rename,
            SUM(has_unrecognized) AS unrecognized, SUM(has_missing_nfo) AS missing_nfo,
            SUM(has_missing_artwork) AS missing_artwork, SUM(multi) AS multi
-         FROM library_works WHERE library_id = ?`,
+         FROM library_works WHERE library_id = ?${movies ? ` AND ${MOVIE_WORK}` : ''}`,
       )
       .get(libraryId);
     counts.all = row?.['total'] ?? 0;
@@ -1253,6 +1283,12 @@ export const isUnsettled = (item: Pick<LibraryItem, 'state'>): boolean =>
  * anything else (a file nobody identified, an episode) is its own file. Stored in `work_key`,
  * written with the row (the same rule as `SETTLED`).
  */
+/**
+ * A work that is an identified movie: its key is `m<id>` (`workKeyOf`), any other one a path, which
+ * starts with `/`.
+ */
+const MOVIE_WORK = "work_key LIKE 'm%'";
+
 const workKeyOf = (item: Pick<LibraryItem, 'path' | 'kind' | 'tmdbId' | 'state'>): string =>
   item.kind === 'movie' && item.tmdbId !== null && !isUnsettled(item)
     ? `m${String(item.tmdbId)}`

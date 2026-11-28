@@ -137,6 +137,34 @@ describe('anime arrivals', () => {
     expect(libraryOf(await arrivals(h), 'Spirited.Away.2001.1080p.mkv')).toBe('films');
   });
 
+  it('lists the movies a series library holds apart, which its tree of shows leaves out', async () => {
+    const { h, downloads } = await setup(INTO);
+    await put(join(downloads, 'Spirited.Away.2001.1080p.mkv'));
+    await put(join(downloads, 'Frieren.S01', 'Frieren.S01E01.1080p.mkv'));
+    const jobId = await scan(h);
+    expect((await h.request('POST', `/api/plans/${jobId}/execute`)).statusCode).toBe(202);
+    await h.app.jobs.idle();
+
+    interface Page {
+      library: { movies: number };
+      counts: { all: number };
+      total: number;
+      items: { title: string | null }[];
+    }
+    const read = async (query: string): Promise<Page> =>
+      (await h.request('GET', `/api/libraries/animes/items?${query}`)).json<Page>();
+
+    // The page of the tree says how many movies the library holds, so the web can offer them.
+    expect((await read('limit=1')).library.movies).toBe(1);
+    const movies = await read('kind=movie&limit=50');
+    expect(movies.items.map((item) => item.title)).toEqual(['Spirited Away']);
+    expect(movies.total).toBe(1);
+    expect(movies.counts.all).toBe(1);
+    // A movie library has nothing of the kind to offer apart.
+    const films = (await h.request('GET', '/api/libraries/films/items?limit=1')).json<Page>();
+    expect(films.library.movies).toBe(0);
+  });
+
   it('refuses an anime destination that is not a library, and to delete the one in use', async () => {
     const { h } = await setup(INTO);
     const other = await makeDir();

@@ -137,6 +137,8 @@ work's details, which a profile writing NFO reads anyway; when TMDB cannot be as
 kind sends it. A file validated by hand follows the same rule unless a library is chosen for it. That
 library is offered for both kinds of work in Arrivals, and cannot be deleted while a folder names it. In
 the web, it is "Anime goes to" in a downloads folder's settings ("With the movies and series" leaves it unset).
+A series library reads as a tree of shows, which leaves movies out: one that holds identified movies (an anime
+library) shows a **Shows | Movies** choice, Movies listing them as a movie library does.
 
 ### Watching
 
