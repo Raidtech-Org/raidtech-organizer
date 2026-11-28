@@ -159,7 +159,7 @@
     padding: 0 14px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--surface);
+    background: var(--surface-solid);
     color: var(--text);
     box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
     cursor: pointer;
@@ -184,7 +184,7 @@
     overflow-y: auto;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--surface);
+    background: var(--surface-solid);
     box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
   }
 

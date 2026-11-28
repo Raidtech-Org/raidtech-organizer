@@ -64,7 +64,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.tmdb.http-error': 'TMDB a répondu avec le code HTTP {status}.',
   'error.tmdb.invalid-key':
     'TMDB a refusé la clé d’API. Vérifiez TMDB_API_KEY ou le fichier de configuration.',
-  'error.tmdb.invalid-response': 'TMDB a envoyé une réponse que Kinoshelf ne comprend pas.',
+  'error.tmdb.invalid-response':
+    'TMDB a envoyé une réponse que Raidtech Organizer ne comprend pas.',
   'error.tmdb.network':
     'TMDB est injoignable. Vérifiez le réseau et réessayez ; ce qui a déjà été récupéré est en cache.',
   'error.tmdb.not-found': 'TMDB ne connaît pas cette ressource.',
@@ -83,7 +84,7 @@ export const fr: Record<keyof typeof en, string> = {
   'error.undo.backup-missing':
     'L’image qui était là avant n’est plus conservée ({path}) : elle ne peut pas être remise.',
   'error.undo.destination-changed':
-    '{path} est conservé : il a changé depuis que Kinoshelf l’a écrit (remplacé ou modifié), ce n’est donc plus à lui de le supprimer.',
+    '{path} est conservé : il a changé depuis que Raidtech Organizer l’a écrit (remplacé ou modifié), ce n’est donc plus à lui de le supprimer.',
   'error.undo.batch-already-undone': 'Le lot {batch} a déjà été annulé.',
   'error.undo.batch-not-found': 'Aucun lot {batch} dans le journal.',
   'error.config.invalid-value': 'Valeur invalide « {value} » pour {option}.',
@@ -155,7 +156,7 @@ export const fr: Record<keyof typeof en, string> = {
     '{count, plural, one {# fichier à examiner} other {# fichiers à examiner}}',
   'notify.review.message':
     '{count, plural, one {# fichier de {path} attend} other {# fichiers de {path} attendent}} une décision : {ambiguous, plural, one {# ambigu} other {# ambigus}}, {unrecognized, plural, one {# non reconnu} other {# non reconnus}}, {conflict} en conflit.',
-  'notify.test.title': 'Test Kinoshelf',
+  'notify.test.title': 'Test Raidtech Organizer',
   'notify.test.message': 'Ceci est une notification de test.',
 
   'error.server.port-in-use':
@@ -163,7 +164,7 @@ export const fr: Record<keyof typeof en, string> = {
   'error.server.port-denied':
     'Écoute sur le port {port} de {host} refusée. Les ports inférieurs à 1024 demandent des privilèges : choisissez-en un plus élevé avec KINOSHELF_PORT.',
   'server.help':
-    'Usage : {usage} [commande]\n\nSans commande, démarre le serveur (KINOSHELF_HOST, KINOSHELF_PORT, KINOSHELF_CONFIG_DIR).\n\nCommandes :\n  api-key create                 crée la clé API et l’affiche (elle remplace la précédente)\n  notify test                    vérifie les webhooks, Plex et Jellyfin de config.yaml\n  notify refresh <chemin> [--kind movie|series] [--dry-run]\n                                 demande à Plex et Jellyfin de regarder un dossier, tel que Kinoshelf le voit\n  --help                         affiche cette aide',
+    'Usage : {usage} [commande]\n\nSans commande, démarre le serveur (KINOSHELF_HOST, KINOSHELF_PORT, KINOSHELF_CONFIG_DIR).\n\nCommandes :\n  api-key create                 crée la clé API et l’affiche (elle remplace la précédente)\n  notify test                    vérifie les webhooks, Plex et Jellyfin de config.yaml\n  notify refresh <chemin> [--kind movie|series] [--dry-run]\n                                 demande à Plex et Jellyfin de regarder un dossier, tel que Raidtech Organizer le voit\n  --help                         affiche cette aide',
   'help.description': 'Identifie, renomme et enrichit des fichiers vidéo déjà sur disque.',
   'help.scan': 'Analyse une bibliothèque et indique ce qui changerait (n’écrit jamais).',
   'help.process': 'Identifie un fichier ou un dossier et le range (simulation sans --apply).',
@@ -199,8 +200,8 @@ export const fr: Record<keyof typeof en, string> = {
   'tidy.orphan.other':
     '{count, plural, one {# fichier n’est ni un NFO, ni une image, ni un sous-titre} other {# fichiers ne sont ni des NFO, ni des images, ni des sous-titres}} : à regarder avant de supprimer',
   'tidy.foreign': 'Métadonnées nommées d’après la vidéo ({count}) :',
-  'tidy.foreign.file.present': '{size} · Kinoshelf écrit {counterpart}, déjà présent',
-  'tidy.foreign.file.missing': '{size} · Kinoshelf écrit {counterpart}, pas encore là',
+  'tidy.foreign.file.present': '{size} · Raidtech Organizer écrit {counterpart}, déjà présent',
+  'tidy.foreign.file.missing': '{size} · Raidtech Organizer écrit {counterpart}, pas encore là',
   'tidy.summary':
     '{orphans, plural, one {# dossier} other {# dossiers}} sans vidéo, {foreign, plural, one {# fichier nommé} other {# fichiers nommés}} d’après une vidéo.',
   'tidy.read-only': 'Rapport en lecture seule : rien n’a été modifié.',
@@ -231,7 +232,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Lot {batch} : conservé dans {backup}. Pour annuler : kinoshelf undo {batch} --apply',
   'tidy.folders.dry-run': 'Simulation : rien n’a été déplacé. Ajoutez --apply pour les sortir.',
   'help.opt.tidy-files':
-    'renomme les métadonnées nommées d’après la vidéo avec les noms de Kinoshelf, ou les met de côté quand ceux-ci existent ; annulable (simulation sans --apply)',
+    'renomme les métadonnées nommées d’après la vidéo avec les noms de Raidtech Organizer, ou les met de côté quand ceux-ci existent ; annulable (simulation sans --apply)',
   'help.opt.tidy-with-nfo': 'avec --files, met aussi de côté les <vidéo>.nfo à côté d’un movie.nfo',
   'tidy.files.header': 'Bibliothèque {name} : métadonnées nommées d’après la vidéo',
   'tidy.files.none': 'Aucun fichier à traiter.',
@@ -239,7 +240,7 @@ export const fr: Record<keyof typeof en, string> = {
   'tidy.files.rename.done': 'renommé en {counterpart}',
   'tidy.files.remove.would-do': 'serait mis de côté · {counterpart} est déjà là',
   'tidy.files.remove.done': 'mis de côté · {counterpart} est déjà là',
-  'tidy.files.skipped.ours': 'laissé : Kinoshelf l’a écrit',
+  'tidy.files.skipped.ours': 'laissé : Raidtech Organizer l’a écrit',
   'tidy.files.skipped.format':
     'laissé : il faudrait changer son format pour prendre le nom {counterpart}',
   'tidy.files.skipped.no-counterpart': 'laissé : il n’y a pas de movie.nfo à côté',
@@ -278,7 +279,7 @@ export const fr: Record<keyof typeof en, string> = {
   'error.submit.unreachable': 'Impossible de joindre le serveur à {url}. Est-il démarré ?',
   'error.submit.rejected': 'Le serveur a refusé la requête (HTTP {status}).',
   'error.submit.not-kinoshelf':
-    '{url} a répondu, mais pas comme Kinoshelf. KINOSHELF_URL est-elle la bonne adresse ?',
+    '{url} a répondu, mais pas comme Raidtech Organizer. KINOSHELF_URL est-elle la bonne adresse ?',
   'help.arg.source': 'dossier ou fichier vidéo à analyser',
   'help.arg.path': 'fichier vidéo ou dossier à traiter',
   'help.opt.library':
@@ -316,8 +317,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.fs.not-found': 'Aucun dossier à {path}.',
   'error.events.too-many':
     'Trop de pages suivent le serveur en ce moment. Fermez un onglet et réessayez.',
-  'error.fs.system-folder': '{path} est un dossier système : Kinoshelf ne l’analyse pas.',
-  'error.fs.unreadable': 'Kinoshelf n’a pas le droit de lire {path}.',
+  'error.fs.system-folder': '{path} est un dossier système : Raidtech Organizer ne l’analyse pas.',
+  'error.fs.unreadable': 'Raidtech Organizer n’a pas le droit de lire {path}.',
   'error.batch.not-found': 'Ce lot n’existe pas.',
   'error.execution.not-found': 'Ce transfert n’existe pas.',
   'error.image.not-found': 'Cette image n’existe pas.',
@@ -331,7 +332,7 @@ export const fr: Record<keyof typeof en, string> = {
   'error.image.url-invalid':
     'Cette adresse n’est pas valide : utilisez une adresse http ou https, sans identifiant ni mot de passe.',
   'error.image.url-blocked':
-    'Cette adresse pointe vers votre réseau local, que Kinoshelf n’a pas le droit de joindre. Vous pouvez l’autoriser dans les réglages.',
+    'Cette adresse pointe vers votre réseau local, que Raidtech Organizer n’a pas le droit de joindre. Vous pouvez l’autoriser dans les réglages.',
   'error.image.url-unreachable': 'Impossible de télécharger l’image à cette adresse ({status}).',
   'error.image.url-not-image': 'Cette adresse ne sert pas une image ({type}).',
   'error.image.url-unsupported':
@@ -431,7 +432,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.diagnostic.intro':
     'Joignez cette archive à un rapport de bug : elle donne de quoi comprendre le problème sans accès à votre serveur. Les clés et jetons n’y figurent pas.',
   'web.diagnostic.file.summary.name': 'Versions',
-  'web.diagnostic.file.summary.what': ' : Kinoshelf, Node, système, architecture, ffprobe',
+  'web.diagnostic.file.summary.what': ' : Raidtech Organizer, Node, système, architecture, ffprobe',
   'web.diagnostic.file.config.name': 'Configuration sans secrets',
   'web.diagnostic.file.config.what':
     ' : un secret est seulement indiqué comme défini, jamais affiché',
@@ -478,7 +479,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.activity.task.imdb-nfo': 'Ajout des notes IMDb aux NFO',
   'web.maintenance.imdb-nfo.title': 'Ajouter les notes IMDb aux NFO',
   'web.maintenance.imdb-nfo.text':
-    'Seulement les NFO écrits par Kinoshelf et que personne n’a modifiés.',
+    'Seulement les NFO écrits par Raidtech Organizer et que personne n’a modifiés.',
   'web.maintenance.imdb-nfo.does':
     'Réécrit les NFO avec la note IMDb, dans chaque bibliothèque qui en écrit. Les anciens fichiers sont mis de côté dans replaced/ et l’Historique peut annuler tout le lot. Un NFO d’un autre outil, ou modifié à la main, est laissé tel quel.',
   'web.maintenance.imdb-nfo.button': 'Ajouter',
@@ -489,11 +490,11 @@ export const fr: Record<keyof typeof en, string> = {
     '{count, plural, =0 {Aucun NFO mis à jour} one {# NFO mis à jour} other {# NFO mis à jour}} · déjà présentes : {already} · sans note : {noRating} · laissés tels quels : {kept}',
   'web.imdb-nfo.button': 'Ajouter la note IMDb au NFO',
   'web.imdb-nfo.hint':
-    'Réécrit le NFO avec la note IMDb, si Kinoshelf l’a écrit et que personne ne l’a modifié depuis. L’ancien fichier est gardé et l’Historique peut annuler.',
+    'Réécrit le NFO avec la note IMDb, si Raidtech Organizer l’a écrit et que personne ne l’a modifié depuis. L’ancien fichier est gardé et l’Historique peut annuler.',
   'web.imdb-nfo.history': 'Voir le lot',
   'web.imdb-nfo.done': '{count, plural, one {# NFO mis à jour.} other {# NFO mis à jour.}}',
   'web.imdb-nfo.kept':
-    'Laissé tel quel : le NFO n’a pas été écrit par Kinoshelf, ou a été modifié depuis.',
+    'Laissé tel quel : le NFO n’a pas été écrit par Raidtech Organizer, ou a été modifié depuis.',
   'web.imdb-nfo.already': 'Le NFO a déjà la note IMDb.',
   'web.imdb-nfo.no-rating': 'IMDb n’a pas de note pour cette œuvre.',
   'web.imdb-nfo.missing': 'Pas encore de NFO : « Compléter » l’écrit, avec la note.',
@@ -749,7 +750,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.tmdb.nokey': 'Pas de clé TMDB : rien ne peut être identifié.',
   'web.tmdb.nokey.link': 'Renseigner la clé dans les Réglages',
   'web.tmdb.honest':
-    'Compté par Kinoshelf lui-même : TMDB ne donne aucun quota, ce sont donc les requêtes envoyées par ce serveur.',
+    'Compté par Raidtech Organizer lui-même : TMDB ne donne aucun quota, ce sont donc les requêtes envoyées par ce serveur.',
   'web.tmdb.tile.sent': 'Requêtes envoyées',
   'web.tmdb.tile.sent.hint': 'à TMDB, réessais compris',
   'web.tmdb.tile.cache': 'Servies par le cache',
@@ -990,10 +991,10 @@ export const fr: Record<keyof typeof en, string> = {
   'web.collections.image.change.label': 'Changer l’image « {type} » de {name}',
   'web.collections.image.drop': 'Abandonner',
   'web.collections.image.dropped':
-    'Choix abandonné : Kinoshelf n’envoie plus rien pour cette image. Les serveurs gardent la dernière image reçue.',
+    'Choix abandonné : Raidtech Organizer n’envoie plus rien pour cette image. Les serveurs gardent la dernière image reçue.',
   'web.collections.image.none': 'Aucune choisie : chaque serveur garde la sienne',
   'web.collections.image.keep':
-    'Kinoshelf peut abandonner son choix, mais il ne peut pas reprendre l’image déjà envoyée : le serveur garde la dernière reçue.',
+    'Raidtech Organizer peut abandonner son choix, mais il ne peut pas reprendre l’image déjà envoyée : le serveur garde la dernière reçue.',
   'web.collections.source.tmdb': 'TMDB · {language} · {size}',
   'web.collections.source.tmdb.short': 'TMDB · {language}',
   'web.collections.source.film': 'Affiche de « {title} »',
@@ -1007,7 +1008,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.collections.state.sent': 'Envoyée',
   'web.collections.state.missing': 'Pas encore créée',
   'web.collections.state.error': 'Échec',
-  'web.collections.explain.default': 'Aucun choix dans Kinoshelf : {server} garde son image.',
+  'web.collections.explain.default':
+    'Aucun choix dans Raidtech Organizer : {server} garde son image.',
   'web.collections.explain.pending':
     'L’image choisie n’a pas encore été envoyée à {server}, ou elle a changé depuis.',
   'web.collections.explain.sent': 'Envoyée à {server} le {when}.',
@@ -1026,7 +1028,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.collections.rename.check': 'Continuer',
   'web.collections.rename.apply': 'Renommer et réécrire {count, plural, one {# NFO} other {# NFO}}',
   'web.collections.image.intro':
-    'L’image est téléchargée et gardée par Kinoshelf, puis envoyée à Plex et Jellyfin quand vous le demandez.',
+    'L’image est téléchargée et gardée par Raidtech Organizer, puis envoyée à Plex et Jellyfin quand vous le demandez.',
   'web.collections.image.tabs': 'Origine de l’image',
   'web.collections.image.tab.tmdb': 'TMDB',
   'web.collections.image.tab.film': 'Films de la collection',
@@ -1036,8 +1038,9 @@ export const fr: Record<keyof typeof en, string> = {
     'Aucun film de la collection n’a d’image de ce type dans la bibliothèque.',
   'web.collections.image.film.grid': 'Images des films de la collection',
   'web.collections.image.url.chosen':
-    'Adresse retenue : Kinoshelf la téléchargera au moment de valider.',
-  'web.collections.image.url.hint': 'Une image JPEG ou PNG. Kinoshelf la télécharge et la garde.',
+    'Adresse retenue : Raidtech Organizer la téléchargera au moment de valider.',
+  'web.collections.image.url.hint':
+    'Une image JPEG ou PNG. Raidtech Organizer la télécharge et la garde.',
   'web.collections.image.note': 'Rien n’est envoyé aux serveurs tant que vous ne le demandez pas.',
   'web.collections.image.done': 'Image choisie pour {name}. Elle est à envoyer aux serveurs.',
   'web.collection.bulk': 'Définir la collection…',
@@ -1220,7 +1223,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.library.none.link': 'Ouvrir les réglages',
   'web.arrivals.title': 'Arrivées',
   'web.arrivals.intro':
-    'Les téléchargements qui vous attendent : lancez le transfert de ceux que Kinoshelf a identifiés, ou choisissez l’œuvre et la bibliothèque des autres.',
+    'Les téléchargements qui vous attendent : lancez le transfert de ceux que Raidtech Organizer a identifiés, ou choisissez l’œuvre et la bibliothèque des autres.',
   'web.arrivals.filter.label': 'Filtrer par état',
   'web.arrivals.filter.all': 'Tout',
   'web.arrivals.filter.ready': 'Prêts à transférer',
@@ -1313,7 +1316,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Choisissez une bibliothèque de destination pour les films, les séries ou les animes.',
   'web.settings.libraries.title': 'Dossiers',
   'web.settings.libraries.intro':
-    'Les dossiers dont Kinoshelf s’occupe. Une bibliothèque contient vos fichiers finaux, ceux que votre lecteur affiche ; un dossier de téléchargements reçoit les fichiers à ranger et les envoie vers vos bibliothèques.',
+    'Les dossiers dont Raidtech Organizer s’occupe. Une bibliothèque contient vos fichiers finaux, ceux que votre lecteur affiche ; un dossier de téléchargements reçoit les fichiers à ranger et les envoie vers vos bibliothèques.',
   'web.libraries.add': '+ Ajouter',
   'web.libraries.chip.watched': 'Surveillé',
   'web.libraries.default': 'par défaut',
@@ -1353,7 +1356,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.welcome.leave': 'Quitter la configuration',
   'web.welcome.status': 'Configuration en cours',
   'web.welcome.how.title': 'Comment ça marche',
-  'web.welcome.how.1.title': 'Kinoshelf analyse',
+  'web.welcome.how.1.title': 'Raidtech Organizer analyse',
   'web.welcome.how.1.body':
     'Il lit le nom de chaque fichier et cherche le film ou la série correspondante sur TMDB.',
   'web.welcome.how.2.title': 'Vous validez les cas douteux',
@@ -1366,16 +1369,16 @@ export const fr: Record<keyof typeof en, string> = {
   'web.onboarding.invalid.folder': 'Indiquez chaque dossier en chemin absolu, commençant par /.',
   'web.onboarding.step.tmdb.title': 'Ajouter votre clé TMDB',
   'web.onboarding.step.tmdb.body':
-    'Kinoshelf s’en sert pour identifier vos films et séries. La clé est gratuite et se crée en deux minutes.',
+    'Raidtech Organizer s’en sert pour identifier vos films et séries. La clé est gratuite et se crée en deux minutes.',
   'web.onboarding.step.server.title': 'Connecter Plex ou Jellyfin',
   'web.onboarding.step.server.body':
     'Facultatif : votre bibliothèque sera rafraîchie automatiquement après chaque rangement.',
   'web.onboarding.step.destination.title': 'Où sont vos films et séries ?',
   'web.onboarding.step.destination.body':
-    'Les dossiers qui contiennent déjà vos fichiers finaux (par exemple /media/films). Kinoshelf y range les nouveautés et renomme ceux qui ne le sont pas encore.',
+    'Les dossiers qui contiennent déjà vos fichiers finaux (par exemple /media/films). Raidtech Organizer y range les nouveautés et renomme ceux qui ne le sont pas encore.',
   'web.onboarding.step.source.title': 'Où arrivent vos téléchargements ?',
   'web.onboarding.step.source.body':
-    'Facultatif. Le dossier où votre client de téléchargement dépose ses fichiers, pas votre médiathèque. Kinoshelf les analyse, vous montre ce qu’il propose, puis les range dans vos bibliothèques. Rien n’est modifié sans votre validation.',
+    'Facultatif. Le dossier où votre client de téléchargement dépose ses fichiers, pas votre médiathèque. Raidtech Organizer les analyse, vous montre ce qu’il propose, puis les range dans vos bibliothèques. Rien n’est modifié sans votre validation.',
   'web.onboarding.form.tmdb.key': 'Clé API TMDB',
   'web.onboarding.form.tmdb.hint':
     'Créez une clé gratuite dans votre compte TMDB, sous Réglages › API.',
@@ -1392,10 +1395,10 @@ export const fr: Record<keyof typeof en, string> = {
   'web.onboarding.form.source.hint':
     'Le dossier où arrivent vos vidéos téléchargées, pas celui de vos films et séries.',
   'web.onboarding.form.source.order':
-    'Kinoshelf scanne d’abord vos dossiers de films et de séries pour reconnaître ce qui s’y trouve déjà, puis analyse vos téléchargements.',
+    'Raidtech Organizer scanne d’abord vos dossiers de films et de séries pour reconnaître ce qui s’y trouve déjà, puis analyse vos téléchargements.',
   'web.onboarding.form.source.once': 'Analyser une fois',
   'web.onboarding.form.source.once.hint':
-    'Rien n’est modifié : vous verrez d’abord ce que Kinoshelf propose.',
+    'Rien n’est modifié : vous verrez d’abord ce que Raidtech Organizer propose.',
   'web.onboarding.form.source.watch': 'Surveiller ce dossier',
   'web.onboarding.form.source.watch.hint':
     'Pour un dossier qui ne contient que des téléchargements terminés : chaque nouvelle release est analysée à son arrivée. Pas pour une bibliothèque déjà rangée. Modifiable ensuite dans les réglages.',
@@ -1414,7 +1417,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.onboarding.skipped': 'Passée',
   'web.login.setup.title': 'Premier lancement',
   'web.login.setup.intro':
-    'Aucune clé API n’existe encore. Créez la vôtre : elle sert à vous connecter ici, et aux scripts à parler à Kinoshelf.',
+    'Aucune clé API n’existe encore. Créez la vôtre : elle sert à vous connecter ici, et aux scripts à parler à Raidtech Organizer.',
   'web.login.setup.generate': 'Créer ma clé',
   'web.login.setup.generating': 'Création…',
   'web.login.setup.key': 'Votre clé API',
@@ -1425,7 +1428,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.login.setup.noted': 'J’ai noté ma clé',
   'web.login.setup.continue': 'Continuer vers la connexion',
   'web.login.title': 'Connexion',
-  'web.login.intro': 'Saisissez la clé d’API de cette instance de Kinoshelf.',
+  'web.login.intro': 'Saisissez la clé d’API de cette instance de Raidtech Organizer.',
   'web.login.key': 'Clé d’API',
   'web.login.submit': 'Se connecter',
   'web.login.hint': 'Créez-en une avec « {command} api-key create ».',
@@ -1440,7 +1443,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.retry': 'Réessayer',
   'web.error.network': 'Le serveur est injoignable. Vérifiez qu’il fonctionne.',
   'web.tmdb-attribution':
-    'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB. Kinoshelf est distribué sous licence MIT.',
+    'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB. Raidtech Organizer, basé sur Kinoshelf, est distribué sous licence MIT.',
   'web.settings.watch.title': 'Surveillance des dossiers',
   'web.settings.watch.intro':
     'Comment les dossiers surveillés sont lus. Les dossiers surveillés se choisissent par bibliothèque. Votre client de téléchargement doit garder les téléchargements en cours dans un autre dossier (« Keep incomplete torrents in » de qBittorrent, dossier incomplet de Transmission, désactivés par défaut) et ne les déplacer vers un dossier surveillé qu’une fois terminés. Sinon, on ne distingue pas un fichier terminé d’un fichier à l’arrêt.',
@@ -1451,7 +1454,7 @@ export const fr: Record<keyof typeof en, string> = {
     'Une release est soumise quand aucun de ses fichiers n’a changé depuis ce délai. 30 par défaut.',
   'web.settings.watch.poll': 'Intervalle de parcours (secondes)',
   'web.settings.watch.poll.hint':
-    'Vide ou 0 : Kinoshelf écoute les changements, sans aucune lecture du disque. Sur un partage réseau (NFS, SMB), aucun changement n’est signalé : indiquez une valeur comme 120.',
+    'Vide ou 0 : Raidtech Organizer écoute les changements, sans aucune lecture du disque. Sur un partage réseau (NFS, SMB), aucun changement n’est signalé : indiquez une valeur comme 120.',
   'web.settings.watch.apply': 'Transférer ce qui est identifié avec confiance',
   'web.settings.watch.apply.hint':
     'Désactivé, tout attend dans les Arrivées jusqu’à ce que vous l’appliquiez.',
@@ -1606,7 +1609,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.images.add-logo': 'Ajouter un logo',
   'web.history.title': 'Historique',
   'web.history.intro':
-    'Tous les transferts faits par Kinoshelf, et les analyses en attente ou en échec. Un lot peut être annulé tant que les fichiers sont là où il les a laissés.',
+    'Tous les transferts faits par Raidtech Organizer, et les analyses en attente ou en échec. Un lot peut être annulé tant que les fichiers sont là où il les a laissés.',
   'web.history.empty':
     'Rien à afficher pour l’instant. Les transferts et les analyses en échec apparaissent ici.',
   'web.history.list.label': 'Activité',
@@ -1642,7 +1645,7 @@ export const fr: Record<keyof typeof en, string> = {
     '{count, plural, one {# fichier mis de côté} other {# fichiers mis de côté}}',
   'web.history.extra.removed': 'Mis de côté',
   'web.history.extras.hint.removed':
-    'Fichiers mis de côté par un nettoyage : ils sont conservés dans le dossier de configuration de Kinoshelf, et annuler le lot les remet en place.',
+    'Fichiers mis de côté par un nettoyage : ils sont conservés dans le dossier de configuration de Raidtech Organizer, et annuler le lot les remet en place.',
   'web.history.items': 'Fichiers',
   'web.history.extras': 'Métadonnées écrites',
   'web.history.extras.hint':
@@ -1654,7 +1657,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.history.extras.count.replaced-nfo':
     '{count, plural, one {# NFO remplacé} other {# NFO remplacés}}',
   'web.history.extras.hint.replaced':
-    'Fichiers remplacés par une version plus récente : les anciens sont conservés dans le dossier de configuration de Kinoshelf, et annuler le lot les remet en place.',
+    'Fichiers remplacés par une version plus récente : les anciens sont conservés dans le dossier de configuration de Raidtech Organizer, et annuler le lot les remet en place.',
   'web.history.from': 'Chemin d’origine',
   'web.history.to': 'Emplacement final',
   'web.history.item.done': 'Fait',
@@ -1762,7 +1765,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.profile.explain': 'Ce que ce nommage écrit',
   'web.libraries.summary.profile': 'Noms : {naming} · Métadonnées : {metadata}',
   'web.libraries.names.note':
-    'Vos noms sont gardés tels quels : Kinoshelf n’y ajoute rien, pas même une étiquette de qualité. Deux fichiers qu’ils ne distinguent pas attendent dans Arrivées comme un conflit : si vous gardez plusieurs versions, écrivez la taille d’image, la source ou le groupe dans le nom du fichier.',
+    'Vos noms sont gardés tels quels : Raidtech Organizer n’y ajoute rien, pas même une étiquette de qualité. Deux fichiers qu’ils ne distinguent pas attendent dans Arrivées comme un conflit : si vous gardez plusieurs versions, écrivez la taille d’image, la source ou le groupe dans le nom du fichier.',
   'web.libraries.names.movieFolder': 'Nom du dossier du film',
   'web.libraries.names.movieFile': 'Nom du fichier du film',
   'web.libraries.names.seriesFolder': 'Nom du dossier de la série',
@@ -1838,10 +1841,10 @@ export const fr: Record<keyof typeof en, string> = {
     'Quand le nom d’une vidéo n’indique pas sa taille (2160p, 1080p…) et qu’un autre fichier du même film ou du même épisode est déjà là, la taille est lue dans le fichier, pour garder les deux côte à côte. Décochez pour l’indiquer vous-même, depuis la fiche du fichier ou à la validation d’une arrivée.',
   'web.settings.processing.local-images': 'Autoriser les adresses d’image du réseau local',
   'web.settings.processing.local-images.hint':
-    'Quand vous remplacez une image par une adresse, Kinoshelf la télécharge depuis le serveur. Les adresses de votre propre réseau (un NAS, une autre machine chez vous) sont refusées tant que vous ne cochez pas cette case : toute personne détenant la clé d’accès pourrait sinon faire joindre vos services internes par le serveur.',
+    'Quand vous remplacez une image par une adresse, Raidtech Organizer la télécharge depuis le serveur. Les adresses de votre propre réseau (un NAS, une autre machine chez vous) sont refusées tant que vous ne cochez pas cette case : toute personne détenant la clé d’accès pourrait sinon faire joindre vos services internes par le serveur.',
   'web.settings.processing.imdb-ratings': 'Écrire la note IMDb dans le NFO',
   'web.settings.processing.imdb-ratings.hint':
-    'Désactivé par défaut, et rien n’est téléchargé tant qu’il l’est. Coché, Kinoshelf télécharge le fichier public des notes d’IMDb (quelques mégaoctets, renouvelé une fois par jour au plus), proposé par IMDb pour un usage personnel et non commercial, et écrit la note à côté de celle de TMDB dans les NFO créés à partir de là. Un NFO déjà présent n’est jamais réécrit, et celui écrit avant la fin du téléchargement n’a pas de note IMDb.',
+    'Désactivé par défaut, et rien n’est téléchargé tant qu’il l’est. Coché, Raidtech Organizer télécharge le fichier public des notes d’IMDb (quelques mégaoctets, renouvelé une fois par jour au plus), proposé par IMDb pour un usage personnel et non commercial, et écrit la note à côté de celle de TMDB dans les NFO créés à partir de là. Un NFO déjà présent n’est jamais réécrit, et celui écrit avant la fin du téléchargement n’a pas de note IMDb.',
   'web.settings.processing.threshold.hint':
     'Une correspondance sous ce score vous attend dans les Arrivées. Vide : la valeur par défaut.',
   'web.settings.invalid.threshold': 'Le seuil est un nombre de 0 à 100.',
@@ -1850,8 +1853,9 @@ export const fr: Record<keyof typeof en, string> = {
   'web.settings.plex.account': 'Compte Plex',
   'web.settings.plex.signin': 'Se connecter avec Plex',
   'web.settings.plex.signin.hint':
-    'Ouvre plex.tv pour que vous autorisiez Kinoshelf. Aucun jeton à copier, et l’accès se renouvelle seul.',
-  'web.settings.plex.signin.waiting': 'En attente de votre autorisation de Kinoshelf sur plex.tv…',
+    'Ouvre plex.tv pour que vous autorisiez Raidtech Organizer. Aucun jeton à copier, et l’accès se renouvelle seul.',
+  'web.settings.plex.signin.waiting':
+    'En attente de votre autorisation de Raidtech Organizer sur plex.tv…',
   'web.settings.plex.signin.reopen': 'Rouvrir plex.tv',
   'web.settings.plex.signin.cancel': 'Annuler',
   'web.settings.plex.signin.timeout': 'La connexion a pris trop de temps. Recommencez-la.',
@@ -1876,8 +1880,8 @@ export const fr: Record<keyof typeof en, string> = {
   'web.settings.server.token.set': 'Défini. Laissez vide pour le garder.',
   'web.settings.server.paths': 'Correspondance des chemins',
   'web.settings.server.paths.hint':
-    'Quand le serveur voit la bibliothèque sous un autre chemin que Kinoshelf.',
-  'web.settings.server.from': 'Chemin dans Kinoshelf',
+    'Quand le serveur voit la bibliothèque sous un autre chemin que Raidtech Organizer.',
+  'web.settings.server.from': 'Chemin dans Raidtech Organizer',
   'web.settings.server.to': 'Chemin sur le serveur',
   'web.settings.server.add-path': 'Ajouter une correspondance',
   'web.settings.webhooks.title': 'Webhooks (points d’appel)',
@@ -1913,7 +1917,7 @@ export const fr: Record<keyof typeof en, string> = {
   'web.settings.access.env':
     'La clé vient de KINOSHELF_API_KEY : changez la variable pour la remplacer.',
   'web.settings.access.hint':
-    'C’est la clé que vous avez saisie pour vous connecter ici, et celle que les scripts utilisent pour appeler Kinoshelf, par exemple un hook après téléchargement qui lui soumet un fichier. Remplacez-la si elle a fuité ou si vous l’avez perdue.',
+    'C’est la clé que vous avez saisie pour vous connecter ici, et celle que les scripts utilisent pour appeler Raidtech Organizer, par exemple un hook après téléchargement qui lui soumet un fichier. Remplacez-la si elle a fuité ou si vous l’avez perdue.',
   'web.settings.access.replace': 'Remplacer la clé d’API',
   'web.settings.access.confirm': 'Oui, la remplacer',
   'web.settings.access.cancel': 'Garder l’actuelle',
@@ -1925,15 +1929,15 @@ export const fr: Record<keyof typeof en, string> = {
   'web.settings.processing.mode.copy.help':
     'Duplique le fichier à son nouvel emplacement et laisse l’original où il est. Sûr, mais prend deux fois la place tant que vous ne supprimez pas l’original. Exemple : /downloads/Dune.mkv reste, et /media/Films/Dune (2021)/Dune (2021).mkv est une nouvelle copie.',
   'web.settings.processing.mode.hardlink.help':
-    'Donne au même fichier un second nom à son nouvel emplacement, sans le dupliquer : les deux chemins montrent le fichier mais il n’occupe la place qu’une fois, et supprimer un nom laisse l’autre. Pratique pour continuer à partager un torrent depuis l’original. Les deux dossiers doivent être sur le même disque ou volume : sinon le transfert échoue, Kinoshelf ne bascule jamais sur une copie.',
+    'Donne au même fichier un second nom à son nouvel emplacement, sans le dupliquer : les deux chemins montrent le fichier mais il n’occupe la place qu’une fois, et supprimer un nom laisse l’autre. Pratique pour continuer à partager un torrent depuis l’original. Les deux dossiers doivent être sur le même disque ou volume : sinon le transfert échoue, Raidtech Organizer ne bascule jamais sur une copie.',
   'web.settings.processing.mode.move.help':
     'Déplace le fichier : l’original disparaît de son ancien emplacement et aucune place n’est utilisée. Annuler le lot le remet. Exemple : /downloads/Dune.mkv devient /media/Films/Dune (2021)/Dune (2021).mkv.',
   'web.settings.server.enabled.hint':
     'Les nouveaux fichiers apparaissent aussitôt dans sa bibliothèque, au lieu d’attendre son prochain scan programmé.',
   'web.settings.plex.section.hint':
-    'Laissez vide : Kinoshelf trouve la bonne bibliothèque Plex d’après le dossier où le fichier est allé. Ne le remplissez que pour en imposer une. Son numéro est la valeur « source= » dans l’adresse de la page de la bibliothèque dans Plex Web (par exemple source=2).',
+    'Laissez vide : Raidtech Organizer trouve la bonne bibliothèque Plex d’après le dossier où le fichier est allé. Ne le remplissez que pour en imposer une. Son numéro est la valeur « source= » dans l’adresse de la page de la bibliothèque dans Plex Web (par exemple source=2).',
   'web.settings.webhooks.format.generic.help':
-    'Le message JSON propre à Kinoshelf (événement, titre, message et détails), pour un script ou un outil comme n8n ou Home Assistant qui le lit.',
+    'Le message JSON propre à Raidtech Organizer (événement, titre, message et détails), pour un script ou un outil comme n8n ou Home Assistant qui le lit.',
   'web.settings.webhooks.format.gotify.help':
     'Une notification push sur votre téléphone via votre serveur Gotify. Collez l’URL des messages avec votre jeton, du type https://gotify.example/message?token=…',
   'web.settings.webhooks.format.ntfy.help':

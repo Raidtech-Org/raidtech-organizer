@@ -713,7 +713,7 @@
     height: min(1200px, 92vh);
     padding: 0;
     color: var(--text);
-    background: var(--surface);
+    background: var(--surface-solid);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
@@ -864,7 +864,7 @@
     width: 100%;
     overflow: hidden;
     border-radius: var(--radius-sm);
-    background: var(--surface-2);
+    background: var(--surface-solid);
   }
 
   .preview.chosen {
@@ -1023,7 +1023,7 @@
 
   .card.selected {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgb(242 169 59 / 25%);
+    box-shadow: 0 0 0 3px var(--accent-ring);
   }
 
   .thumb {
@@ -1097,7 +1097,7 @@
     gap: 10px;
     padding: 14px 24px;
     border-top: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--surface-solid);
   }
 
   /* The images fade out above the address instead of being cut by its edge. */

@@ -99,7 +99,7 @@
 <a class="skip" href="#content">{t('web.skip-to-content')}</a>
 
 <header use:measure>
-  <Link href="/" class="home" aria-label="Kinoshelf"><Logo /></Link>
+  <Link href="/" class="home" aria-label="Raidtech Organizer"><Logo /></Link>
 
   <button
     type="button"
@@ -205,7 +205,8 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    backdrop-filter: var(--glass);
   }
 
   nav {
@@ -313,7 +314,7 @@
       padding: 12px;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      background: var(--surface);
+      background: var(--surface-solid);
       box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
     }
 

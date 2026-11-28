@@ -429,7 +429,7 @@
     margin: 0 -16px -16px;
     padding: 12px 16px;
     border-top: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--surface-solid);
   }
 
   .bar {

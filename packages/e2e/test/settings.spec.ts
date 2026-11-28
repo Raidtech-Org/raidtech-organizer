@@ -111,7 +111,7 @@ test('picks the Kinoshelf side of a path mapping, and types the server’s side'
   await section.getByRole('button', { name: 'Add a mapping' }).click();
 
   // The picker opens where the typed value is.
-  await section.getByLabel('Path in Kinoshelf').fill(library());
+  await section.getByLabel('Path in Raidtech Organizer').fill(library());
   await section.getByRole('button', { name: 'Browse…' }).click();
 
   // A modal over the page, not squeezed into the column of the field it belongs to.
@@ -122,7 +122,7 @@ test('picks the Kinoshelf side of a path mapping, and types the server’s side'
   await browser.getByRole('button', { name: 'Use this folder' }).click();
   await expect(browser).toHaveCount(0);
 
-  await expect(section.getByLabel('Path in Kinoshelf')).toHaveValue(library('Cartoons'));
+  await expect(section.getByLabel('Path in Raidtech Organizer')).toHaveValue(library('Cartoons'));
   await expect(section.getByLabel('Path on the server')).toHaveValue('');
 });
 

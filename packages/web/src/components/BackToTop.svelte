@@ -33,7 +33,7 @@
     bottom: 16px;
     z-index: 20;
     /* Opaque: it floats over the list, and a transparent button lets the text show through. */
-    background: var(--surface);
+    background: var(--surface-solid);
     box-shadow: 0 2px 10px rgb(0 0 0 / 30%);
   }
 

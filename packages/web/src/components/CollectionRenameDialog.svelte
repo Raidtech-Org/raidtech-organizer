@@ -119,7 +119,7 @@
     width: min(520px, 94vw);
     padding: 0;
     color: var(--text);
-    background: var(--surface);
+    background: var(--surface-solid);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }

@@ -153,7 +153,7 @@
   .pill {
     border-color: var(--accent);
     border-radius: 999px;
-    background: var(--warn-bg);
+    background: var(--accent-bg);
     padding: 0 14px;
   }
 

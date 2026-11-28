@@ -189,7 +189,7 @@
     left: 0;
     z-index: 1;
     box-shadow: 1px 0 0 var(--border);
-    background: var(--surface);
+    background: var(--surface-solid);
   }
 
   /* A language as a tag: short, never broken in the middle, its name on hover. */

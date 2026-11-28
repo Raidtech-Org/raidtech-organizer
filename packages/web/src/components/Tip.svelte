@@ -170,7 +170,7 @@
     padding: 8px 10px;
     border: 1px solid var(--border-strong);
     border-radius: 8px;
-    background: var(--surface-2);
+    background: var(--surface-solid);
     color: var(--text);
     font-size: 13px;
     line-height: 1.4;

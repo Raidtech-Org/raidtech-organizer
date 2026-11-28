@@ -1,21 +1,33 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
+@import './assets/fonts/fonts.css';
 
-/* The palette of the brand kit: amber on near-black, with a light counterpart. */
+/*
+ * The Raidtech palette, shared with Raidtech Hub and the Jellyfin theme: the cyan of the Jellyfin
+ * sign-in page on a near-black, glass panels (dark, translucent, a thin light border, a blur).
+ * Warnings stay amber: they must not look like the accent.
+ */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #14161a;
-  --surface: #1c1f25;
-  --surface-2: #23272f;
-  --border: #2a2e36;
-  --border-strong: #3a3f49;
-  --text: #e8e6e1;
-  --muted: #9ba1ab;
-  --accent: #f2a93b;
-  --accent-text: #f2a93b;
-  --accent-hover: #ffc56b;
-  --on-accent: #14161a;
+  --bg: #0b0d10;
+  --backdrop:
+    radial-gradient(1100px 620px at 12% -8%, rgb(22 184 232 / 11%), transparent 62%),
+    radial-gradient(900px 560px at 100% 0%, rgb(88 101 242 / 9%), transparent 60%),
+    linear-gradient(#0b0d10, #0b0d10);
+  --surface: rgb(20 20 22 / 72%);
+  --surface-solid: #141518;
+  --surface-2: rgb(255 255 255 / 7%);
+  --border: rgb(255 255 255 / 9%);
+  --border-strong: rgb(255 255 255 / 16%);
+  --text: rgb(255 255 255 / 94%);
+  --muted: rgb(255 255 255 / 64%);
+  --accent: #16b8e8;
+  --accent-text: #39c8ef;
+  --accent-hover: #39c8ef;
+  --accent-bg: rgb(22 184 232 / 14%);
+  --accent-ring: rgb(22 184 232 / 25%);
+  --on-accent: #06141a;
   --ok: #5fc48a;
   --warn: #f2a93b;
   --danger: #f07a6a;
@@ -24,24 +36,31 @@
   --danger-bg: rgb(240 122 106 / 14%);
   --info: #6cb0f2;
   --info-bg: rgb(108 176 242 / 14%);
-  --neutral-bg: rgb(155 161 171 / 12%);
+  --neutral-bg: rgb(255 255 255 / 8%);
+  --shadow: 0 10px 35px rgb(0 0 0 / 35%);
   --logo-dark: block;
   --logo-light: none;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #f1efe8;
-  --border: #e2dfd6;
-  --border-strong: #bdb8aa;
-  --text: #14161a;
-  --muted: #5b6068;
-  --accent: #f2a93b;
-  --accent-text: #8f5600;
-  --accent-hover: #ffc56b;
-  --on-accent: #14161a;
+  --bg: #f3f5f7;
+  --backdrop:
+    radial-gradient(1100px 620px at 12% -8%, rgb(22 184 232 / 12%), transparent 62%),
+    linear-gradient(#f3f5f7, #f3f5f7);
+  --surface: rgb(255 255 255 / 82%);
+  --surface-solid: #ffffff;
+  --surface-2: rgb(10 20 30 / 6%);
+  --border: rgb(10 20 30 / 10%);
+  --border-strong: rgb(10 20 30 / 22%);
+  --text: #11151a;
+  --muted: #555d68;
+  --accent: #16b8e8;
+  --accent-text: #0b6f8e;
+  --accent-hover: #39c8ef;
+  --accent-bg: rgb(22 184 232 / 12%);
+  --accent-ring: rgb(22 184 232 / 28%);
+  --on-accent: #06141a;
   --ok: #1e7f4c;
   --warn: #8f5600;
   --danger: #b3382a;
@@ -50,16 +69,19 @@
   --danger-bg: rgb(179 56 42 / 12%);
   --info: #1f5f9f;
   --info-bg: rgb(31 95 159 / 10%);
-  --neutral-bg: rgb(91 96 104 / 12%);
+  --neutral-bg: rgb(10 20 30 / 7%);
+  --shadow: 0 8px 26px rgb(10 20 30 / 10%);
   --logo-dark: none;
   --logo-light: block;
 }
 
 :root {
-  --font: 'Inter Variable', system-ui, sans-serif;
+  --font: Quicksand, 'Inter Variable', system-ui, sans-serif;
+  --font-brand: Quicksand, 'Inter Variable', system-ui, sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --glass: blur(14px) saturate(125%);
 }
 
 *,
@@ -70,9 +92,22 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background: var(--backdrop);
+  background-color: var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font: 14px/1.5 var(--font);
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3,
+strong,
+b,
+th {
+  font-weight: 700;
 }
 
 h1,
@@ -141,11 +176,22 @@ progress {
   cursor: pointer;
   text-decoration: none;
   color: var(--text);
+  font-weight: 700;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
 .btn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -161,8 +207,10 @@ progress {
 }
 
 .btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
   background: var(--accent-hover);
   color: var(--on-accent);
+  box-shadow: 0 6px 20px var(--accent-ring);
 }
 
 .field {
@@ -190,7 +238,21 @@ progress {
   padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-2);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+  outline: none;
 }
 
 /* Not just paler: a dashed grey box and the "forbidden" cursor, so it reads as locked at a glance. */
@@ -244,7 +306,7 @@ input[type='radio']:checked {
   background-color: var(--accent);
 }
 
-/* The mark is a fixed dark stroke: a data URI cannot read --on-accent, and the accent is amber in both themes. */
+/* The mark is a fixed dark stroke: a data URI cannot read --on-accent, and the accent is cyan in both themes. */
 input[type='checkbox']:checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4' fill='none' stroke='%2314161a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
@@ -272,6 +334,8 @@ input[type='radio']:disabled {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
+  backdrop-filter: var(--glass);
 }
 
 .chip {
@@ -411,7 +475,7 @@ input[type='radio']:disabled {
 
 .option.on {
   border-color: var(--accent);
-  background: var(--warn-bg);
+  background: var(--accent-bg);
 }
 
 /* The radio stays in the page for the keyboard and screen readers; the card is what is seen. */

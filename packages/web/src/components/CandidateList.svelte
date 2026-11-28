@@ -90,7 +90,7 @@
 
   label.checked {
     border-color: var(--accent);
-    background: var(--warn-bg);
+    background: var(--accent-bg);
   }
 
   /* The radio stays in the page for keyboards and screen readers; the card is the target. */

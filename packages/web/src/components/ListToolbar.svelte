@@ -245,7 +245,7 @@
     padding: 16px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--surface-solid);
     box-shadow: 0 16px 40px rgb(0 0 0 / 35%);
   }
 

@@ -13,7 +13,7 @@ describe('imdbNfoMessage', () => {
   });
 
   it('tells why nothing changed', () => {
-    expect(imdbNfoMessage({ ...none, kept: 1 }, t)).toMatch(/not written by Kinoshelf/);
+    expect(imdbNfoMessage({ ...none, kept: 1 }, t)).toMatch(/not written by Raidtech Organizer/);
     expect(imdbNfoMessage({ ...none, already: 1 }, t)).toMatch(/already/);
     expect(imdbNfoMessage({ ...none, noRating: 1 }, t)).toMatch(/no rating/);
     expect(imdbNfoMessage(none, t)).toMatch(/No NFO yet/);

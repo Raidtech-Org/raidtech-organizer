@@ -1,30 +1,37 @@
 <script lang="ts">
-  import dark from '../assets/kinoshelf-logo.svg';
-  import light from '../assets/kinoshelf-logo-light.svg';
+  import mark from '../assets/raidtech-logo.png';
 
   let { height = 28 }: { height?: number } = $props();
 </script>
 
-<!-- The logo has its own colors for each background; the theme shows the right one. -->
-<span class="logo">
-  <img class="on-dark" src={dark} alt="Kinoshelf" {height} />
-  <img class="on-light" src={light} alt="" aria-hidden="true" {height} />
+<!-- The Raidtech mark has its own colors, readable on both themes; the name follows the text color. -->
+<span class="logo" style:--logo-size="{height}px">
+  <img src={mark} alt="" aria-hidden="true" width={height} {height} />
+  <span class="name">Raidtech <span class="muted-part">Organizer</span></span>
 </span>
 
 <style>
   .logo {
     display: inline-flex;
+    align-items: center;
+    gap: calc(var(--logo-size) * 0.32);
+    color: var(--text);
+    white-space: nowrap;
   }
 
   img {
-    width: auto;
+    display: block;
   }
 
-  .on-dark {
-    display: var(--logo-dark);
+  .name {
+    font-family: var(--font-brand);
+    font-weight: 700;
+    font-size: calc(var(--logo-size) * 0.68);
+    letter-spacing: 0.01em;
+    line-height: 1;
   }
 
-  .on-light {
-    display: var(--logo-light);
+  .muted-part {
+    color: var(--accent-text);
   }
 </style>
