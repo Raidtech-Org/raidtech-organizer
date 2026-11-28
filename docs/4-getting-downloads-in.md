@@ -107,5 +107,14 @@ The result shows in [Arrivals](1-web-ui.md#arrivals) and, once files move, in th
 [History](1-web-ui.md#history) as a batch you can undo. After a transfer, Plex and Jellyfin are asked
 to refresh and webhooks are told (see [Configuration](6-configuration.md#notifications)).
 
+**What a release leaves behind.** A downloads folder in `move` mode empties its releases as their
+videos go: once every video of a release folder has left (a sample does not count), what is still in
+it (a readme, a shortcut, the group's NFO, proof pictures, samples) is set aside in the config's
+`replaced/` folder, in the transfer's batch, and the folder is removed. Undoing the batch in the History
+brings everything back; "Empty replaced/" (System › Maintenance) forgets it for good after the retention
+delay. A release still holding a video, still downloading (`.part` and the like) or holding a link is
+left as it is, and so are a file lying loose in the downloads folder and the folder itself. A copy
+(`copy` mode, the default) keeps its video, so nothing is cleared.
+
 Not built: reading completion from the download client's own API (qBittorrent, Transmission).
 Watching a raw download folder stays out on purpose.

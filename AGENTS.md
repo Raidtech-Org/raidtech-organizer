@@ -961,6 +961,13 @@ in the same job queue:
 - A manual **Check now** (`POST /api/watch/scan`, which skips the settling time but never an
   incomplete suffix); the web button is at the top of the Arrivals tab, disabled when nothing is watched.
 
+- **A release is cleared after a move** (`maintenance/clear-release.ts`, `Service.clearReleases`): once a
+  transfer's main `move`s leave a release folder strictly inside the job's downloads folder, `clearRelease`
+  reads it again and, with no real video left (`isSample` does not count), nothing incomplete
+  (`INCOMPLETE_EXTENSIONS`, shared with the watcher) and nothing opaque, sets every file aside with `takeOut`
+  (`removed` entries of the same batch, so one undo reverts both) and `rmdir`s the folders. Never the downloads
+  folder, a loose file's surroundings, a path sent by hand, or a copy (its video stays). Best effort.
+
 Backlog, not built: reading completion from the client's own API (qBittorrent, Transmission), which
 would need one plugin per client. Watching the raw download folder stays out by design.
 

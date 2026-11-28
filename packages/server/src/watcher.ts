@@ -2,6 +2,7 @@ import { watch, type FSWatcher } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { extname, join, relative, sep } from 'node:path';
 import {
+  INCOMPLETE_EXTENSIONS,
   isSample,
   VIDEO_EXTENSIONS,
   watchedFolders,
@@ -10,9 +11,6 @@ import {
 } from '@kinoshelf/core';
 import type { Database } from '@kinoshelf/core';
 import { READY_ENTRY, REVIEW_ENTRY, UNRECOGNIZED_ENTRY } from './entry-sql.js';
-
-/** What download clients append to a file while it is not complete. */
-const INCOMPLETE_EXTENSIONS = ['!qb', 'part', 'crdownload', 'tmp', '!ut', 'bc!', 'aria2'];
 
 const DEFAULT_SETTLE_SECONDS = 30;
 /** A missed event (a full inotify queue, a share) must not leave a file unseen for long. */

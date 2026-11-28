@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
-import { basename, dirname, extname, join, relative } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative } from 'node:path';
 import {
   buildProfile,
+  clearRelease,
   isAnime,
   libraryProfile,
   createPlan,
@@ -1146,7 +1147,57 @@ export class Service {
     }
     this.deps.snapshot.transferred(execution.jobId, settled);
     await this.planWhatIsLeft(this.deps.snapshot.stillToWrite(execution.jobId, settled));
+    await this.clearReleases(execution.jobId, settled, batchId);
     return { summary: { done, failed }, files };
+  }
+
+  /**
+   * A downloads folder in `move` mode leaves each release's readmes, shortcuts and samples behind:
+   * once a release's videos have all gone (`clearRelease` checks the disk), they are set aside in
+   * this batch, so the History's undo brings them back with the videos. Only a release strictly
+   * inside the downloads folder the job read: never that folder itself, nor a path sent by hand.
+   * Best effort: a release that cannot be cleared stays as it is, and the transfer stands.
+   */
+  private async clearReleases(
+    jobId: string,
+    settled: readonly { entry: Entry; results: readonly OperationResult[] }[],
+    batchId: string,
+  ): Promise<void> {
+    const job = this.deps.jobs.get(jobId);
+    const folder = (this.deps.config.libraries ?? []).find(
+      ({ id, into }) => id === job?.libraryId && into !== undefined,
+    );
+    if (!folder) {
+      return;
+    }
+    const releases = new Set<string>();
+    for (const { entry, results } of settled) {
+      const main = results.find(
+        (r) => r.operation.type === 'transfer' && r.operation.role === 'main',
+      );
+      const moved =
+        main?.status === 'done' &&
+        main.operation.type === 'transfer' &&
+        main.operation.mode === 'move';
+      const inside = entry.release === null ? '' : relative(folder.source, entry.release);
+      if (
+        moved &&
+        entry.release !== null &&
+        entry.release !== entry.path &&
+        inside !== '' &&
+        !inside.startsWith('..') &&
+        !isAbsolute(inside)
+      ) {
+        releases.add(entry.release);
+      }
+    }
+    for (const release of releases) {
+      await clearRelease(release, {
+        journal: this.deps.journal,
+        backupDir: this.backupDir(),
+        batchId,
+      }).catch(() => undefined);
+    }
   }
 
   /**

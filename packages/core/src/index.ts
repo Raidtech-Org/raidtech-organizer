@@ -162,6 +162,12 @@ export {
   type TidyOrphansResult,
 } from './maintenance/tidy-orphans.js';
 export {
+  clearRelease,
+  INCOMPLETE_EXTENSIONS,
+  type ClearedRelease,
+  type ClearReleaseOptions,
+} from './maintenance/clear-release.js';
+export {
   tidyReport,
   type ForeignFile,
   type ForeignKind,
