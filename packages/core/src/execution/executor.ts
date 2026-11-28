@@ -12,7 +12,7 @@ import type {
   WriteFileOperation,
 } from '../types/operation.js';
 import type { BatchResult, ItemResult, Plan, PlanItem } from '../types/plan.js';
-import { madeByUs, pruneVacated } from './prune.js';
+import { isInside, madeByUs, pruneVacated, rootsOf } from './prune.js';
 import { backupAndReplace } from './replace.js';
 import { fetchImage as defaultFetchImage, MAX_IMAGE_BYTES, type ImageFetcher } from './download.js';
 import {
@@ -64,23 +64,28 @@ type Outcome =
 
 /**
  * What would stop this transfer right now. Run again just before writing: the plan may be
- * old, and a destination can appear in between, which must never be overwritten.
+ * old, and a destination can appear in between, which must never be overwritten. A file that
+ * may only be renamed (`renameOnly`) is held to the same device as a hardlink is; `moveFile`
+ * checks again, since two mounts of one filesystem share a `dev` and still refuse the link.
  */
-async function precondition(operation: TransferOperation): Promise<ErrorInfo | 'exists' | null> {
+async function precondition(
+  operation: TransferOperation,
+  renameOnly: boolean,
+): Promise<ErrorInfo | 'exists' | null> {
   if (!(await exists(operation.source))) {
     return { code: 'source.missing', params: { path: operation.source } };
   }
   if (await exists(operation.destination)) {
     return 'exists';
   }
-  if (operation.mode === 'hardlink') {
+  if (operation.mode === 'hardlink' || renameOnly) {
     const [source, device] = await Promise.all([
       stat(operation.source),
       nearestExistingDevice(dirname(operation.destination)),
     ]);
     if (device !== undefined && device !== source.dev) {
       return {
-        code: 'hardlink.cross-device',
+        code: operation.mode === 'hardlink' ? 'hardlink.cross-device' : 'move.cross-device',
         params: { source: operation.source, destination: operation.destination },
       };
     }
@@ -88,8 +93,16 @@ async function precondition(operation: TransferOperation): Promise<ErrorInfo | '
   return null;
 }
 
-async function transfer(operation: TransferOperation, dryRun: boolean): Promise<Outcome> {
-  const blocker = await precondition(operation);
+/**
+ * `renameOnly`: the source is already in the library, so a move must stay a rename (see
+ * `MoveOptions.sameDevice`). An arrival from another volume is still copied then deleted.
+ */
+async function transfer(
+  operation: TransferOperation,
+  dryRun: boolean,
+  renameOnly: boolean,
+): Promise<Outcome> {
+  const blocker = await precondition(operation, renameOnly);
   if (blocker === 'exists') {
     return {
       status: 'skipped',
@@ -114,7 +127,7 @@ async function transfer(operation: TransferOperation, dryRun: boolean): Promise<
         await hardlinkFile(operation.source, operation.destination);
         break;
       case 'move':
-        await moveFile(operation.source, operation.destination);
+        await moveFile(operation.source, operation.destination, { sameDevice: renameOnly });
         break;
     }
     return { status: 'done', createdDirectories };
@@ -265,6 +278,7 @@ async function runItem(
   const dryRun = options.dryRun ?? false;
   const results: OperationResult[] = [];
   const vacated = new Set<string>();
+  const roots = rootsOf(plan.destinationRoot);
   let mainDone = true;
 
   for (const operation of item.operations) {
@@ -274,7 +288,8 @@ async function runItem(
       // A subtitle, NFO or poster without its video would be an orphan.
       outcome = { status: 'skipped', error: { code: 'main-not-done' } };
     } else if (operation.type === 'transfer') {
-      outcome = await transfer(operation, dryRun);
+      const renameOnly = operation.mode === 'move' && isInside(operation.source, roots);
+      outcome = await transfer(operation, dryRun, renameOnly);
     } else {
       // Failing or skipping here never touches `mainDone`: the video stays where it arrived.
       outcome = await createFile(operation, options);

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { chmod, lstat, readdir, readFile, rm, stat, utimes } from 'node:fs/promises';
+import { chmod, lstat, readdir, readFile, rm, stat, symlink, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -410,6 +410,81 @@ describe('executePlan: failures and dry run', () => {
     expect(batch.items[0]?.results[0]?.error?.code).toBe('hardlink.cross-device');
     expect(await readdir(root)).toEqual([]);
   });
+});
+
+// A file already in a library is renamed, never copied: a copy is a new file to whatever watches
+// the library (Tdarr, a player), which then processes it again.
+describe('executePlan: a move inside a library', () => {
+  /**
+   * A library whose `elsewhere` folder is another filesystem, as a dataset or a second mount
+   * would be: the paths stay under the root while the bytes would have to cross.
+   */
+  async function library() {
+    const root = await makeDir();
+    const other = await makeDir(SHM);
+    await symlink(other, join(root, 'elsewhere'));
+    const source = await put(join(root, 'Dune.2021.mkv'), 'video-bytes');
+    const plan = (mode: TransferMode, from = source, into = root): Plan => ({
+      id: 'f',
+      createdAt: '2026-10-28T00:00:00.000Z',
+      profileId: 'plex',
+      destinationRoot: into,
+      mode,
+      items: [
+        {
+          id: 'i',
+          status: 'ready',
+          parsed: parsedMovie(from),
+          externalId: dune.id,
+          conflicts: [],
+          operations: [
+            {
+              type: 'transfer',
+              mode,
+              role: 'main',
+              source: from,
+              destination: join(into, 'elsewhere', `${STEM}.mkv`),
+            },
+          ],
+        },
+      ],
+    });
+    return { root, other, source, plan };
+  }
+
+  it.skipIf(!crossDeviceAvailable)(
+    'refuses to copy a file the library already holds, and leaves it where it is',
+    async () => {
+      const { other, source, plan } = await library();
+      const batch = await run(plan('move'), new MemoryJournal());
+
+      expect(batch.items[0]?.results[0]?.error?.code).toBe('move.cross-device');
+      expect(await readFile(source, 'utf8')).toBe('video-bytes');
+      expect(await readdir(other)).toEqual([]);
+    },
+  );
+
+  it.skipIf(!crossDeviceAvailable)('says so in a dry run', async () => {
+    const { other, source, plan } = await library();
+    const batch = await run(plan('move'), new MemoryJournal(), true);
+
+    expect(batch.items[0]?.results[0]?.error?.code).toBe('move.cross-device');
+    expect(await readFile(source, 'utf8')).toBe('video-bytes');
+    expect(await readdir(other)).toEqual([]);
+  });
+
+  it.skipIf(!crossDeviceAvailable)(
+    'still moves an arrival from another filesystem, by copying it',
+    async () => {
+      const { root, other, plan } = await library();
+      const arrival = await put(join(await makeDir(SHM), 'Dune.2021.mkv'), 'video-bytes');
+      const batch = await run(plan('move', arrival, root), new MemoryJournal());
+
+      expect(statuses(batch)).toEqual(['done']);
+      expect(await readdir(other)).toEqual([`${STEM}.mkv`]);
+      expect(await exists(arrival)).toBe(false);
+    },
+  );
 });
 
 describe('executePlan: generated and downloaded files', () => {

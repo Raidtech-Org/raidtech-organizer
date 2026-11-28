@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import type { Journal } from '../types/journal.js';
 import type { DestinationRoots } from '../types/plan.js';
 
-function rootsOf(destinationRoot: DestinationRoots): string[] {
+export function rootsOf(destinationRoot: DestinationRoots): string[] {
   return typeof destinationRoot === 'string'
     ? [destinationRoot]
     : [destinationRoot.movie, destinationRoot.series].filter(
@@ -12,7 +12,7 @@ function rootsOf(destinationRoot: DestinationRoots): string[] {
 }
 
 /** Strictly below a root: a root itself is a library, never ours to remove. */
-function isInside(path: string, roots: readonly string[]): boolean {
+export function isInside(path: string, roots: readonly string[]): boolean {
   return roots.some((root) => {
     const rel = relative(root, path);
     return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);

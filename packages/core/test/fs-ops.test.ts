@@ -133,6 +133,32 @@ describe('moveFile', () => {
     },
   );
 
+  it.skipIf(!crossDeviceAvailable)(
+    'refuses to copy across filesystems when the file must only be renamed',
+    async () => {
+      const [src, lib] = [await makeDir(), await makeDir(SHM)];
+      const source = await put(join(src, 'a.mkv'), 'v');
+
+      expect(await codeOf(moveFile(source, join(lib, 'a.mkv'), { sameDevice: true }))).toBe(
+        'move.cross-device',
+      );
+      expect(await readdir(lib)).toEqual([]);
+      expect(await readFile(source, 'utf8')).toBe('v');
+    },
+  );
+
+  it.skipIf(!crossDeviceAvailable)(
+    'still copies then deletes across filesystems by default',
+    async () => {
+      const [src, lib] = [await makeDir(), await makeDir(SHM)];
+      const source = await put(join(src, 'a.mkv'), 'v');
+
+      await moveFile(source, join(lib, 'a.mkv'));
+      expect(await readFile(join(lib, 'a.mkv'), 'utf8')).toBe('v');
+      expect(await readdir(src)).toEqual([]);
+    },
+  );
+
   it.skipIf(!crossDeviceAvailable || process.getuid?.() === 0)(
     'removes its copy when the source cannot be removed across filesystems',
     async () => {

@@ -65,6 +65,12 @@ A hardlink works only inside one file system. Mount downloads and library under 
 (`/srv/media:/media`), not as two separate volumes. When a link is impossible, Kinoshelf fails with
 an explicit error: it never copies instead.
 
+The same holds for a file a library already holds: renaming it is only ever a rename. If its new
+place is on another file system (another dataset, or a second volume mounted into the container,
+even of the same disk), the rename fails with an explicit error and the file stays where it is,
+since a copy would be a new file to whatever watches the library (Tdarr, a player). A download
+arriving from another file system is still copied then deleted, which is what a move means there.
+
 ## Stopping
 
 A copy can last minutes and a stop waits for it, while Docker kills the container after 10 s by

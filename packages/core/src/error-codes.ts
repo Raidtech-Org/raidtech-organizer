@@ -20,6 +20,7 @@ export const ERROR_CODES = [
   'hardlink.cross-device',
   'hardlink.unsupported',
   'main-not-done',
+  'move.cross-device',
   'move.verification-failed',
   'plan.episode-numbers-missing',
   'plan.no-movie-library',

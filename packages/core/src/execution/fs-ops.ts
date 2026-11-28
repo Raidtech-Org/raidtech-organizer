@@ -219,11 +219,25 @@ export async function hardlinkFile(source: string, destination: string): Promise
   }
 }
 
+export interface MoveOptions {
+  /**
+   * The file may only change its name, never be copied: across volumes the move fails with
+   * `move.cross-device` and the file stays where it is. For a file a library already holds, which
+   * a copy would turn into a new file for whatever watches the library (Tdarr, a player).
+   */
+  readonly sameDevice?: boolean;
+}
+
 /**
  * Moves without overwriting. Within a volume it is a link then an unlink (atomic); across
- * volumes it is a verified copy then a delete, which is what a move means there.
+ * volumes it is a verified copy then a delete, which is what a move means there, unless
+ * `sameDevice` forbids it.
  */
-export async function moveFile(source: string, destination: string): Promise<void> {
+export async function moveFile(
+  source: string,
+  destination: string,
+  options: MoveOptions = {},
+): Promise<void> {
   let published: 'linked' | 'renamed';
   try {
     published = await publish(source, destination);
@@ -233,6 +247,11 @@ export async function moveFile(source: string, destination: string): Promise<voi
     }
     if (codeOf(error) !== 'EXDEV') {
       throw error;
+    }
+    // Two mounts of one filesystem (Docker volumes) give EXDEV with the same `dev`: only trying
+    // the link tells, so this is the check that holds when the executor's could not see it.
+    if (options.sameDevice === true) {
+      throw new KinoshelfError('move.cross-device', { source, destination });
     }
     await moveAcrossDevices(source, destination);
     return;

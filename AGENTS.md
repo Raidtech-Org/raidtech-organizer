@@ -40,6 +40,11 @@ Backlog, not built: reading completion from a download client's own API (see "Ge
   e2e. A route, a parameter or a response field none of them reads is removed, not kept "for the
   API"; tests read the stores (`jobEntries`, `executionOf` in the server's test harness) instead.
 - No automatic fallback when a hardlink is impossible: fail with an explicit error.
+- **A file a library already holds is renamed, never copied** (`MoveOptions.sameDevice`, set by the
+  executor for a `move` whose source is under the plan's root): across file systems it fails with
+  `move.cross-device` and stays put, checked by `dev` before writing and by the link itself (two
+  mounts of one file system share a `dev`). A copy is a new file to Tdarr or a player. Arrivals from
+  another volume are still copied then deleted.
 - Never overwrite a destination file by default: the operation goes to the validation queue.
   Enforced in layers: the planner flags it, the executor re-checks right before writing, and the
   primitives in `execution/fs-ops.ts` publish with `link` (fails on EEXIST) instead of `rename`

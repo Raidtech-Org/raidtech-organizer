@@ -22,6 +22,8 @@ export const en = {
   'error.hardlink.unsupported':
     'This file system does not support hardlinks ({destination}). Choose copy or move.',
   'error.main-not-done': 'Skipped because the video file itself was not transferred.',
+  'error.move.cross-device':
+    'Cannot rename without copying the file: {source} and {destination} are not on the same file system. The file was left untouched. Mount the library as a single volume.',
   'error.move.verification-failed':
     'The moved copy of {source} does not match the original; the source was kept.',
   'error.plan.episode-numbers-missing': 'The season or episode number could not be determined.',

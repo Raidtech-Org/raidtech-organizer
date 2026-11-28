@@ -17,6 +17,8 @@ export const fr: Record<keyof typeof en, string> = {
   'error.hardlink.unsupported':
     'Ce système de fichiers ne gère pas les hardlinks ({destination}). Choisissez la copie ou le déplacement.',
   'error.main-not-done': 'Ignoré car le fichier vidéo lui-même n’a pas été transféré.',
+  'error.move.cross-device':
+    'Renommage impossible sans recopier le fichier : {source} et {destination} ne sont pas sur le même système de fichiers. Le fichier n’a pas été touché. Montez la bibliothèque comme un seul volume.',
   'error.move.verification-failed':
     'La copie déplacée de {source} ne correspond pas à l’original ; la source a été conservée.',
   'error.plan.episode-numbers-missing': 'Le numéro de saison ou d’épisode est introuvable.',
