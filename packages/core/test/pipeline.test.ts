@@ -444,6 +444,33 @@ describe('analyze', () => {
     expect(byPath.get(join(src, 'Dune.2160p.mkv'))?.classification).toBe('ambiguous');
   });
 
+  it('keeps the work validated for an episode TMDB lacks, inside a release matched as a whole', async () => {
+    const src = await makeDir();
+    for (const episode of ['01', '02', '07']) {
+      await put(join(src, 'Zorp (2010)', 'Season 01', `Zorp.S01E${episode}.mkv`));
+    }
+    const late = join(src, 'Zorp (2010)', 'Season 01', 'Zorp.S01E07.mkv');
+    const zorp = series(77, 'Zorp', 2010);
+    const run = async (remembered?: (path: string) => typeof zorp | undefined) =>
+      new Map(
+        (
+          await analyze(await discoverVideos(src, undefined, undefined, { splitReleases: true }), {
+            parser: new GuessitParser(),
+            provider: new FakeProvider([zorp], { '77:1': season(1, [1, 2]) }),
+            profile: buildProfile({ naming: 'with-id', metadata: 'none' }),
+            destinationRoot: await makeDir(),
+            mode: 'copy',
+            ...(remembered && { remembered }),
+          })
+        ).entries.map((e) => [e.file.path, e.classification]),
+      );
+
+    // TMDB has no episode 7: the name alone leaves it to a human.
+    expect((await run()).get(late)).toBe('ambiguous');
+    const kept = await run((path) => (path === late ? zorp : undefined));
+    expect([...kept.values()]).toEqual(['to-rename', 'to-rename', 'to-rename']);
+  });
+
   it('lets a work forced by hand win over the one remembered', async () => {
     const src = await makeDir();
     const path = await put(join(src, 'Dune.1080p.mkv'));

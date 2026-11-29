@@ -70,10 +70,10 @@ export interface AnalyzeOptions {
    */
   readonly forced?: Candidate;
   /**
-   * The work a human validated earlier for the file at this path, if any. A unit whose every file
-   * was validated for one same work takes it with no search, as `forced` does: without it, a later
-   * scan of a library whose names carry no TMDB id weighs the name alone again, and a work the name
-   * does not settle comes back to be validated after every scan. `forced` still wins.
+   * The work a human validated earlier for the file at this path, if any: that file takes it, as
+   * it takes `forced`. Without it, a later scan of a library whose names carry no TMDB id weighs the
+   * name alone again, and a work the name does not settle comes back to be validated after every
+   * scan. A unit whose every file was validated for one work skips the search; `forced` still wins.
    */
   readonly remembered?: (path: string) => Candidate | undefined;
   readonly sidecarExtensions?: readonly string[];
@@ -273,7 +273,15 @@ export async function analyze(
           ? [await matcher.match(parsedFiles[unit[0] as number] as ParsedMedia)]
           : await matcher.matchRelease(unit.map((index) => parsedFiles[index] as ParsedMedia));
       unit.forEach((index, position) => {
-        outcomes[index] = flat[position] as MatchOutcome;
+        // A file validated on its own inside a release matched as a whole (three episodes TMDB
+        // lacks, among a whole show) keeps its choice, whatever the release decided for it.
+        const own = settled
+          ? undefined
+          : options.remembered?.((files[index] as DiscoveredFile).path);
+        outcomes[index] =
+          own && fits(own, parsedFiles[index] as ParsedMedia)
+            ? chosen(own)
+            : (flat[position] as MatchOutcome);
         options.onProgress?.(++done, files.length, files[index] as DiscoveredFile);
       });
     },
