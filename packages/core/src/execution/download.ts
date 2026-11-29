@@ -9,7 +9,8 @@ export type ImageFetcher = (url: string) => Promise<Uint8Array>;
 
 /**
  * Downloads an image with the global `fetch`: redirects followed, a 2xx and an `image/*`
- * content type required, a body over {@link MAX_IMAGE_BYTES} refused (read as a stream, so an
+ * content type required (or none, or a generic binary one, with the bytes of an image), a body
+ * over {@link MAX_IMAGE_BYTES} refused (read as a stream, so an
  * endless body is cut instead of filling the memory). `credentials: 'omit'` and no headers of ours:
  * a URL from a provider must never receive a key.
  */
@@ -33,9 +34,12 @@ export const fetchImage: ImageFetcher = async (url) => {
     throw new KinoshelfError('execute.download-failed', { url, status: response.status });
   }
   const type = response.headers.get('content-type') ?? '';
-  if (!/^\s*image\//i.test(type)) {
+  // TMDB's CDN serves some images with no content type at all: those, and a generic binary type,
+  // are judged on their first bytes once read instead.
+  const unlabelled = /^\s*(application\/octet-stream\s*(;.*)?)?$/i.test(type);
+  if (!unlabelled && !/^\s*image\//i.test(type)) {
     await response.body?.cancel().catch(() => undefined);
-    throw new KinoshelfError('execute.download-not-image', { url, type: type || 'unknown' });
+    throw new KinoshelfError('execute.download-not-image', { url, type });
   }
   const tooLarge = (): KinoshelfError =>
     new KinoshelfError('execute.download-too-large', { url, max: MAX_IMAGE_BYTES });
@@ -61,5 +65,23 @@ export const fetchImage: ImageFetcher = async (url) => {
     }
     throw new KinoshelfError('execute.download-failed', { url, status: 'network' });
   }
-  return Buffer.concat(chunks);
+  const bytes = Buffer.concat(chunks);
+  if (unlabelled && !looksLikeImage(bytes)) {
+    throw new KinoshelfError('execute.download-not-image', { url, type: type.trim() || 'unknown' });
+  }
+  return bytes;
 };
+
+/** JPEG, PNG, GIF or WebP, by their signature: what artwork comes as. */
+export function looksLikeImage(bytes: Uint8Array): boolean {
+  const starts = (...signature: number[]): boolean =>
+    signature.every((byte, index) => bytes[index] === byte);
+  const ascii = (from: number, text: string): boolean =>
+    Buffer.from(text, 'latin1').every((byte, index) => bytes[from + index] === byte);
+  return (
+    starts(0xff, 0xd8, 0xff) ||
+    starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a) ||
+    ascii(0, 'GIF8') ||
+    (ascii(0, 'RIFF') && ascii(8, 'WEBP'))
+  );
+}

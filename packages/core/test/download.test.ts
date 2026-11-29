@@ -23,6 +23,18 @@ beforeAll(async () => {
       case '/html':
         response.writeHead(200, { 'content-type': 'text/html' }).end('<p>no</p>');
         break;
+      // TMDB's CDN serves some images with no content type.
+      case '/untyped-jpeg':
+        response.writeHead(200).end(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]));
+        break;
+      case '/binary-png':
+        response
+          .writeHead(200, { 'content-type': 'application/octet-stream' })
+          .end(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]));
+        break;
+      case '/untyped-text':
+        response.writeHead(200).end('<p>no</p>');
+        break;
       case '/huge-declared':
         response
           .writeHead(200, { 'content-type': 'image/png', 'content-length': 30 * 1024 * 1024 })
@@ -67,6 +79,12 @@ describe('fetchImage', () => {
     expect(await codeOf('/html')).toBe('execute.download-not-image');
     expect(await codeOf('/huge-declared')).toBe('execute.download-too-large');
     expect(await codeOf('/huge-streamed')).toBe('execute.download-too-large');
+  });
+
+  it('takes an image sent with no type, or a binary one, by its bytes, and nothing else', async () => {
+    expect([...(await fetchImage(`${base}/untyped-jpeg`))]).toEqual([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
+    expect(await codeOf('/binary-png')).toBe('ok');
+    expect(await codeOf('/untyped-text')).toBe('execute.download-not-image');
   });
 
   it('reports an unreachable host as a failed download', async () => {
