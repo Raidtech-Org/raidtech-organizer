@@ -21,6 +21,7 @@ import { imdbRatingsOf, withImdbRatings } from './imdb-ratings.js';
 import { RequestPool, SqliteHttpCache, tmdbFromEnv } from '@kinoshelf/provider-tmdb';
 import { CollectionStore } from './collections.js';
 import { ManualMatches, pathsOf, sameWork } from './manual-matches.js';
+import { IgnoredFiles } from './ignored-files.js';
 import type { Job, ProcessedJob } from './jobs.js';
 import {
   probePictureSize,
@@ -151,7 +152,9 @@ async function process(
   // A scan of a whole source holds releases side by side; a path sent by hand (or by the watcher)
   // is one release itself.
   const splitReleases = library !== undefined && resolve(job.path) === resolve(library.source);
-  const files = await discoverVideos(
+  // The videos set aside by hand stay out: a special no provider knows would wait again otherwise.
+  const ignored = new IgnoredFiles(deps.database).paths();
+  const found = await discoverVideos(
     job.path,
     undefined,
     (found) => {
@@ -166,6 +169,7 @@ async function process(
       ...(signal && { signal }),
     },
   );
+  const files = found.filter(({ path }) => !ignored.has(path));
   progress?.discovered(job.id, files.length);
   const journal = new SqliteJournal(deps.database);
   const collections = new CollectionStore(deps.database);

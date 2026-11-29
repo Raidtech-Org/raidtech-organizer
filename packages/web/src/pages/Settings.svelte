@@ -6,6 +6,7 @@
   import SettingsWatch from '../components/SettingsWatch.svelte';
   import SettingsProcessing from '../components/SettingsProcessing.svelte';
   import SettingsRetention from '../components/SettingsRetention.svelte';
+  import SettingsIgnored from '../components/SettingsIgnored.svelte';
   import SettingsServer from '../components/SettingsServer.svelte';
   import SettingsWebhooks from '../components/SettingsWebhooks.svelte';
   import { tick, untrack } from 'svelte';
@@ -23,6 +24,7 @@
     { id: 'watch', label: 'web.settings.watch.title', group: 'processing' },
     { id: 'processing', label: 'web.settings.processing.title', group: 'processing' },
     { id: 'retention', label: 'web.settings.retention.title', group: 'processing' },
+    { id: 'ignored', label: 'web.settings.ignored.title', group: 'processing' },
     { id: 'plex', label: 'web.settings.plex.title', group: 'integrations' },
     { id: 'jellyfin', label: 'web.settings.jellyfin.title', group: 'integrations' },
     { id: 'webhooks', label: 'web.settings.webhooks.title', group: 'integrations' },
@@ -92,6 +94,7 @@
       <div id="watch"><SettingsWatch {settings} {save} /></div>
       <div id="processing"><SettingsProcessing {settings} {save} /></div>
       <div id="retention"><SettingsRetention {settings} {save} /></div>
+      <div id="ignored"><SettingsIgnored /></div>
       {@render group('integrations')}
       <div id="plex"><SettingsServer kind="plex" {settings} {save} /></div>
       <div id="jellyfin"><SettingsServer kind="jellyfin" {settings} {save} /></div>

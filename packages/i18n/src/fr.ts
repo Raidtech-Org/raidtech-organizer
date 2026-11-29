@@ -1090,7 +1090,8 @@ export const fr: Record<keyof typeof en, string> = {
     'Ajoute la taille d’image au nom du fichier, pour qu’une autre qualité de la même œuvre puisse le côtoyer.',
   'web.tip.validate': 'Confirme l’association choisie et prépare le transfert de ce fichier.',
   'web.tip.transfer': 'Déplace ou copie ce fichier comme prévu, vers sa bibliothèque.',
-  'web.tip.ignore': 'Retire ce fichier de la liste. Rien n’est déplacé ni supprimé.',
+  'web.tip.ignore':
+    'Retire ce fichier de la liste et des prochains scans (Réglages › Fichiers ignorés le fait réapparaître). Rien n’est déplacé ni supprimé.',
   'web.library.run.size': 'Taille d’image',
   'web.library.run.size.auto': 'Automatique (nom du fichier, puis le fichier lui-même)',
   'web.library.run.title.refresh': 'Aperçu des fichiers manquants',
@@ -1827,6 +1828,13 @@ export const fr: Record<keyof typeof en, string> = {
     'Vider ne supprime que les fichiers mis de côté depuis plus longtemps que cela. 30 jours par défaut, 0 pour tous.',
   'web.settings.invalid.retention':
     'Indiquez un nombre entier de sauvegardes (au moins 1) et de jours (0 ou plus).',
+  'web.settings.ignored.title': 'Fichiers ignorés',
+  'web.settings.ignored.intro':
+    'Les fichiers mis de côté avec Ignorer : les scans les laissent de côté, ainsi une vidéo que TMDB ne connaît pas (un épisode spécial, un bonus) n’attend plus d’être validée. Rien n’a été modifié sur le disque.',
+  'web.settings.ignored.none': 'Aucun fichier ignoré.',
+  'web.settings.ignored.restore': 'Réafficher',
+  'web.settings.ignored.restored':
+    '{path} est réaffiché : le prochain scan de son dossier le lira de nouveau.',
   'web.settings.processing.title': 'Réglages par défaut',
   'web.settings.processing.intro':
     'Utilisés par les bibliothèques qui n’ont pas les leurs, et pour un dossier hors bibliothèque (un chemin soumis, ou scan et process en ligne de commande).',

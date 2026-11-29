@@ -148,7 +148,9 @@ perfect title still waits for validation, because the numbering may differ.
   folder's `into`; any library of the work's kind otherwise). The choice is for that file and the
   release mates that follow it: the next arrival of the same work takes the folder's `into` again.
   Validation runs in the background (the row says "Validating… 3/20").
-- **Ignore** sets the file or its release aside.
+- **Ignore** sets the file or its release aside, and the next scans leave it out (the episodes of its
+  release that only wait to be renamed are still read). Settings › [Ignored files](#ignored-files)
+  shows it again.
 - A series is validated **as a release**, not file by file: the episodes of a folder vote on the series
   title, one search is made for all of them, and the other episodes of the same release follow your
   choice. A folder holding several series is split into clusters, each validated as a whole; the
@@ -249,6 +251,12 @@ What the System page's Maintenance tab keeps: how many database backups (3 by de
 days before the files set aside are emptied (30 by default, 0 for all). These change nothing until
 the action is run. Settled jobs are forgotten after `retentionDays` (30; 0 keeps all, see
 [Configuration](6-configuration.md)).
+
+### Ignored files
+
+The videos set aside with **Ignore**, by path: scans leave them out, so a video TMDB does not know (a
+special, a bonus) stops waiting to be validated. Nothing was changed on the disk. **Show again** lets
+the next scan of its folder read it.
 
 ### Plex, Jellyfin and webhooks
 

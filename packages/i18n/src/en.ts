@@ -1054,7 +1054,8 @@ export const en = {
     'Adds the picture size to the file name, so another quality of the same work can sit beside it.',
   'web.tip.validate': 'Confirms the chosen match and plans the transfer of this file.',
   'web.tip.transfer': 'Moves or copies this file as planned, to its library.',
-  'web.tip.ignore': 'Leaves this file out of the list. Nothing is moved or deleted.',
+  'web.tip.ignore':
+    'Leaves this file out of the list and of the next scans (Settings › Ignored files shows it again). Nothing is moved or deleted.',
   'web.library.run.size': 'Picture size',
   'web.library.run.size.auto': 'Automatic (file name, then the file itself)',
   'web.library.run.title.refresh': 'Missing files preview',
@@ -1774,6 +1775,12 @@ export const en = {
     'Emptying only deletes the files set aside longer ago than this. 30 days by default, 0 for all.',
   'web.settings.invalid.retention':
     'Enter a whole number of backups (at least 1) and of days (0 or more).',
+  'web.settings.ignored.title': 'Ignored files',
+  'web.settings.ignored.intro':
+    'The files set aside with Ignore: scans leave them out, so a video TMDB does not know (a special, a bonus) stops waiting to be validated. Nothing was changed on the disk.',
+  'web.settings.ignored.none': 'No file is ignored.',
+  'web.settings.ignored.restore': 'Show again',
+  'web.settings.ignored.restored': '{path} is shown again: the next scan of its folder reads it.',
   'web.settings.processing.title': 'Default settings',
   'web.settings.processing.intro':
     'Used by libraries that do not set their own, and for a folder outside any library (a path you submit, or scan and process on the command line).',

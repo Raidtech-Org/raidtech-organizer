@@ -606,7 +606,9 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     {
       schema: {
         summary: 'Set a file aside',
-        description: 'The rest of its release goes with it.',
+        description:
+          'The rest of its release goes with it. The file, and the mates that wait for a person, ' +
+          'are left out of the next scans until `POST /api/ignored-files/restore` shows them again.',
         params: idParams,
         response: { 200: entrySchema, 401: errorSchema, 404: errorSchema, 409: errorSchema },
       },
@@ -616,6 +618,63 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
       events.emit('arrivals');
       return presentEntry(entry);
     },
+  );
+
+  api.get(
+    '/api/ignored-files',
+    {
+      schema: {
+        summary: 'List the files set aside by hand',
+        description: 'Scans leave them out. Nothing on the disk was changed.',
+        response: {
+          200: {
+            type: 'object',
+            required: ['items'],
+            properties: {
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['path', 'ignoredAt'],
+                  properties: {
+                    path: { type: 'string' },
+                    ignoredAt: { type: 'string', format: 'date-time' },
+                  },
+                },
+              },
+            },
+          },
+          401: errorSchema,
+        },
+      },
+    },
+    () => ({ items: service.ignoredFiles() }),
+  );
+
+  api.post<{ Body: { paths: string[] } }>(
+    '/api/ignored-files/restore',
+    {
+      schema: {
+        summary: 'Show files set aside again',
+        description: 'The next scan of their folder reads them again.',
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['paths'],
+          properties: { paths: { type: 'array', items: { type: 'string' }, maxItems: 100000 } },
+        },
+        response: {
+          200: {
+            type: 'object',
+            required: ['restored'],
+            properties: { restored: { type: 'integer' } },
+          },
+          401: errorSchema,
+          422: errorSchema,
+        },
+      },
+    },
+    (request) => ({ restored: service.restoreIgnored(request.body.paths) }),
   );
 
   api.post<{ Body: { ids?: string[]; state?: ArrivalState } }>(

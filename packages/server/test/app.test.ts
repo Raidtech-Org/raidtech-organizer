@@ -48,6 +48,8 @@ describe('GET /api/openapi.json', () => {
       '/api/health',
       '/api/health/report',
       '/api/history',
+      '/api/ignored-files',
+      '/api/ignored-files/restore',
       '/api/images/{size}/{file}',
       '/api/jobs',
       '/api/jobs/{id}',

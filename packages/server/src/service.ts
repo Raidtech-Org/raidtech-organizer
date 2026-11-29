@@ -62,6 +62,7 @@ import type { Job, JobStore, PlanSettings } from './jobs.js';
 import type { LibrarySnapshot } from './library-items.js';
 import type { MatchState, MatchTracker } from './matches.js';
 import { ManualMatches, pathsOf } from './manual-matches.js';
+import { IgnoredFiles, type IgnoredFile } from './ignored-files.js';
 import type { ExecutionOutcome, OutcomeFile } from './notify/message.js';
 import {
   defaultMetadataLanguage,
@@ -830,7 +831,11 @@ export class Service {
     }
   }
 
-  /** Sets a file aside, and with it the rest of its release. */
+  /**
+   * Sets a file aside, and with it the rest of its release. The file, and the mates that wait for a
+   * person as it does, are left out of the next scans too; a mate only waiting to be renamed (an
+   * episode of the same show in a library) is not, so a scan still renames it.
+   */
   ignore(entryId: string): Entry {
     const entry = this.pendingEntry(entryId);
     const mates = this.deps.entries.releaseMates(entry);
@@ -839,7 +844,19 @@ export class Service {
     for (const mate of mates) {
       this.deps.entries.resolve(mate.id, 'ignored');
     }
+    const waiting = mates.filter(({ classification }) => classification !== 'to-rename');
+    new IgnoredFiles(this.deps.database).add([entry, ...waiting].map(({ path }) => path));
     return this.require(entryId);
+  }
+
+  /** The files set aside by hand, which scans leave out. */
+  ignoredFiles(): IgnoredFile[] {
+    return new IgnoredFiles(this.deps.database).list();
+  }
+
+  /** Lets the next scans read these files again; returns how many were set aside. */
+  restoreIgnored(paths: readonly string[]): number {
+    return new IgnoredFiles(this.deps.database).restore(paths);
   }
 
   /**
@@ -908,7 +925,9 @@ export class Service {
         free.push(seed.id);
       }
     }
-    return { ignored: entries.ignoreAll(free), held };
+    const ignored = entries.ignoreAll(free);
+    new IgnoredFiles(this.deps.database).add(free.map((id) => this.require(id).path));
+    return { ignored, held };
   }
 
   /**

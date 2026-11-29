@@ -327,6 +327,16 @@ export const SERVER_MIGRATIONS: readonly { readonly name: string; readonly sql: 
       );
     `,
   },
+  {
+    // The videos set aside by hand: scans leave them out until they are shown again.
+    name: 'server:006-ignored-files',
+    sql: `
+      CREATE TABLE ignored_files (
+        path TEXT PRIMARY KEY,
+        ignored_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 /** Opens the single SQLite file of the config directory, shared with the CLI and the cache. */
