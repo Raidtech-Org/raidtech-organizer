@@ -1,6 +1,6 @@
-import { rm } from 'node:fs/promises';
+import { chmod, rm } from 'node:fs/promises';
 import { Database } from '@kinoshelf/core';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { migrated } from '../src/database.js';
 import type { JournalEntry, MovieDetails } from '@kinoshelf/core';
@@ -20,12 +20,16 @@ import { cleanup, fakeProvider, harness, batchOf, makeDir, put } from './harness
 afterEach(cleanup);
 
 /** A movie library organized in place, holding a new film, an unknown file and a well-placed film. */
-async function scanned(metadata: 'none' | 'nfo' = 'nfo') {
+async function scanned(metadata: 'none' | 'nfo' = 'nfo', options: { images?: boolean } = {}) {
   const root = await makeDir();
   const dune = await put(join(root, 'Dune.2021.mkv'), 'dune');
   const mystery = await put(join(root, 'Mystery.Home.Video.mkv'));
   const alien = await put(join(root, 'Alien (1979)', 'Alien (1979).mkv'), 'alien');
   const h = await harness({
+    // A JPEG for every image, where a test needs the downloads to go through.
+    ...(options.images && {
+      fetchImage: () => Promise.resolve(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2])),
+    }),
     config: {
       libraries: [
         { id: 'films', name: 'Films', source: root, type: 'movie', naming: 'no-id', metadata },
@@ -686,6 +690,36 @@ describe('POST /api/libraries/:id/execute', () => {
     await h.app.jobs.idle();
     expect(store.get('films', alien)).toMatchObject({ nfo: true });
     expect(store.get('films', dune)?.state).toBe('rename');
+  });
+
+  it('counts an item completed in place as done: its video was never to move', async () => {
+    const { h, store, alien } = await scanned('nfo', { images: true });
+    await h.request('POST', '/api/libraries/films/execute', { items: [itemId(alien)] });
+    await h.app.jobs.idle();
+
+    expect(store.get('films', alien)).toMatchObject({ nfo: true, poster: true });
+    const history = (await h.request('GET', '/api/history')).json<{
+      items: { status: string; failed: number }[];
+    }>();
+    expect(history.items[0]).toMatchObject({ status: 'done', failed: 0 });
+  });
+
+  it('tells why completing an item failed, instead of a transfer it never planned', async () => {
+    const { h, alien } = await scanned();
+    // The NFO cannot be written beside the video.
+    await chmod(dirname(alien), 0o500);
+    try {
+      await h.request('POST', '/api/libraries/films/execute', { items: [itemId(alien)] });
+      await h.app.jobs.idle();
+    } finally {
+      await chmod(dirname(alien), 0o700);
+    }
+    const history = (await h.request('GET', '/api/history')).json<{
+      items: { id: string; failed: number }[];
+    }>();
+    expect(history.items[0]?.failed).toBe(1);
+    const batch = await h.request('GET', `/api/batches/${history.items[0]?.id ?? ''}`);
+    expect(JSON.stringify(batch.json())).not.toContain('main-not-done');
   });
 
   it('skips what has nothing to do, and refuses a selection with nothing left', async () => {

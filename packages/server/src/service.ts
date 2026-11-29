@@ -1162,7 +1162,10 @@ export class Service {
           destination: main?.operation.destination ?? null,
           kind: entry.parsed.kind === 'episode' ? 'series' : 'movie',
           status,
-          ...(status === 'failed' && { error: main?.error ?? { code: 'main-not-done' } }),
+          ...(status === 'failed' && {
+            error: main?.error ??
+              results.find((r) => r.status === 'failed')?.error ?? { code: 'main-not-done' },
+          }),
         });
         onSettled?.(done + failed, total, entry.path);
       });
@@ -1476,11 +1479,15 @@ export class Service {
     const main = results.find(
       (r) => r.operation.type === 'transfer' && r.operation.role === 'main',
     );
-    if (main?.status === 'done') {
+    // A video already where it belongs (completing its NFO and images) has no transfer of its own:
+    // it went through unless one of its writes failed, and that failure is the one to tell.
+    const unmoved =
+      main === undefined ? results.find(({ status }) => status === 'failed') : undefined;
+    if (main?.status === 'done' || (main === undefined && unmoved === undefined)) {
       this.deps.entries.resolve(entry.id, 'done', { batchId });
       return 'done';
     }
-    const error: StoredError = main?.error ?? { code: 'main-not-done' };
+    const error: StoredError = main?.error ?? unmoved?.error ?? { code: 'main-not-done' };
     if (main?.error?.code === 'destination.exists' && entry.item) {
       // The name was taken between the plan and the write (the executor never overwrites): the
       // file waits as a conflict, with its reason, instead of failing without one.
