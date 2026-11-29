@@ -425,6 +425,41 @@ describe('analyze', () => {
     expect(result.plan.items).toEqual([]);
   });
 
+  it('takes the work validated earlier for a path, and weighs the name of the others', async () => {
+    const src = await makeDir();
+    const chosen = await put(join(src, 'Dune.1080p.mkv'));
+    await put(join(src, 'Dune.2160p.mkv'));
+    const lynch = movie(2, 'Dune', 1984);
+    const result = await analyze(await discoverVideos(src), {
+      parser: new GuessitParser(),
+      provider: new FakeProvider([movie(1, 'Dune', 2021), lynch]),
+      profile: buildProfile({ naming: 'with-id', metadata: 'none' }),
+      destinationRoot: await makeDir(),
+      mode: 'copy',
+      remembered: (path) => (path === chosen ? lynch : undefined),
+    });
+    const byPath = new Map(result.entries.map((e) => [e.file.path, e]));
+    expect(byPath.get(chosen)?.classification).toBe('to-rename');
+    expect(byPath.get(chosen)?.item?.externalId).toMatchObject({ id: 2 });
+    expect(byPath.get(join(src, 'Dune.2160p.mkv'))?.classification).toBe('ambiguous');
+  });
+
+  it('lets a work forced by hand win over the one remembered', async () => {
+    const src = await makeDir();
+    const path = await put(join(src, 'Dune.1080p.mkv'));
+    const villeneuve = movie(1, 'Dune', 2021);
+    const result = await analyze(await discoverVideos(src), {
+      parser: new GuessitParser(),
+      provider: new FakeProvider([villeneuve, movie(2, 'Dune', 1984)]),
+      profile: buildProfile({ naming: 'with-id', metadata: 'none' }),
+      destinationRoot: await makeDir(),
+      mode: 'copy',
+      forced: villeneuve,
+      remembered: () => movie(2, 'Dune', 1984),
+    });
+    expect(result.entries.map((e) => [e.file.path, e.item?.externalId.id])).toEqual([[path, 1]]);
+  });
+
   it('keeps results in file order whatever the concurrency', async () => {
     const src = await makeDir();
     for (const n of ['a', 'b', 'c', 'd', 'e', 'f']) {

@@ -25,7 +25,9 @@ never judged, and neither are loose files lying directly in an arrival folder.
 
 What the scan saw is kept as a **snapshot**: the lists read it, never the disk and never TMDB, so
 they are instant. It is patched after each transfer, undo or manual match, and replaced as a whole by
-the next scan. A library organized in place is scanned once when it is made (and when Kinoshelf starts, if
+the next scan. A work chosen by hand (a validation, or **Change the match**) is remembered for the
+file's path, before and after its transfer: the next scans take it instead of reading the name again,
+so a file whose name does not settle its work is validated once. A library organized in place is scanned once when it is made (and when Kinoshelf starts, if
 nobody ever scanned it); after that a scan comes from a click, from the folder watcher or from
 `kinoshelf submit`.
 

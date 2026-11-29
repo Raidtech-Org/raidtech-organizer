@@ -187,6 +187,44 @@ describe('a validation that runs on its own', () => {
   });
 });
 
+describe('a validation the next scans keep', () => {
+  it('takes the work validated by hand instead of reading the name again', async () => {
+    const { h, jobId, named } = await setup(['Pack/Zorp.S01E01.mkv', 'Pack/Zorp.S01E02.mkv']);
+    const first = named('Zorp.S01E01.mkv');
+    // The fake provider does not find "Zorp": only a human can say which work it is.
+    expect(first.classification).toBe('unrecognized');
+    expect((await h.match(first.id, ZORP)).statusCode).toBe(200);
+
+    const again = (
+      await h.request('POST', '/api/jobs', { path: first.path.replace(/\/Pack\/.*$/, '') })
+    ).json<{ id: string }>().id;
+    await h.app.jobs.idle();
+
+    expect(again).not.toBe(jobId);
+    const rescanned = jobEntries<EntryBody>(h, again);
+    expect(rescanned.map(({ classification }) => classification)).toEqual([
+      'to-rename',
+      'to-rename',
+    ]);
+  });
+
+  it('leaves a file nobody validated to the name, as before', async () => {
+    const { h, named } = await setup(['Pack/Zorp.S01E01.mkv']);
+    expect((await h.match(named('Zorp.S01E01.mkv').id, ZORP)).statusCode).toBe(200);
+
+    // Another episode of the same name, arrived since: nobody chose its work.
+    const source = await makeDir();
+    await put(join(source, 'Pack', 'Zorp.S01E02.mkv'));
+    const again = (await h.request('POST', '/api/jobs', { path: source })).json<{ id: string }>()
+      .id;
+    await h.app.jobs.idle();
+
+    expect(jobEntries<EntryBody>(h, again).map(({ classification }) => classification)).toEqual([
+      'unrecognized',
+    ]);
+  });
+});
+
 describe('MatchTracker', () => {
   it('locks a release until it ends, and keeps how it ended', () => {
     const moved: boolean[] = [];

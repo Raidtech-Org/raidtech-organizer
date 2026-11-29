@@ -20,6 +20,7 @@ import { tmdbUsageOf } from './tmdb-usage.js';
 import { imdbRatingsOf, withImdbRatings } from './imdb-ratings.js';
 import { RequestPool, SqliteHttpCache, tmdbFromEnv } from '@kinoshelf/provider-tmdb';
 import { CollectionStore } from './collections.js';
+import { ManualMatches, pathsOf, sameWork } from './manual-matches.js';
 import type { Job, ProcessedJob } from './jobs.js';
 import {
   probePictureSize,
@@ -168,6 +169,7 @@ async function process(
   progress?.discovered(job.id, files.length);
   const journal = new SqliteJournal(deps.database);
   const collections = new CollectionStore(deps.database);
+  const manual = new ManualMatches(deps.database);
   const analysis = await analyze(files, {
     parser: new GuessitParser(),
     ...(signal && { signal }),
@@ -188,6 +190,7 @@ async function process(
       progress?.planning(job.id);
     },
     ...(job.candidate && { forced: job.candidate }),
+    remembered: (path) => manual.recall(path),
     ...(settings.threshold !== undefined && { matching: { threshold: settings.threshold } }),
     ...withSizeReader(deps),
     ...withTraitReader(deps, job.libraryId),
@@ -198,6 +201,14 @@ async function process(
   for (const entry of analysis.entries) {
     if (entry.outcome.status === 'matched' && entry.outcome.best.candidate.kind === 'movie') {
       collections.record(entry.outcome.best.candidate.id.id, entry.collection);
+    }
+    // A match corrected by hand holds for the next scans, as a validation does.
+    if (
+      job.candidate &&
+      entry.outcome.status === 'matched' &&
+      sameWork(entry.outcome.best.candidate, job.candidate)
+    ) {
+      manual.remember(pathsOf(entry.file.path, entry.item), job.candidate);
     }
   }
   return {

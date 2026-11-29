@@ -61,6 +61,7 @@ import type { Execution, ExecutionStore } from './executions.js';
 import type { Job, JobStore, PlanSettings } from './jobs.js';
 import type { LibrarySnapshot } from './library-items.js';
 import type { MatchState, MatchTracker } from './matches.js';
+import { ManualMatches, pathsOf } from './manual-matches.js';
 import type { ExecutionOutcome, OutcomeFile } from './notify/message.js';
 import {
   defaultMetadataLanguage,
@@ -246,6 +247,8 @@ export class Service {
             { libraryId: id },
           );
           this.deps.snapshot.matched(this.require(file.id), candidate);
+          // The next scans take this choice instead of weighing the name again.
+          new ManualMatches(this.deps.database).remember(pathsOf(file.path, item), candidate);
           await this.markDuplicate(file, candidate.id, { validated: true });
           if (file.id !== entry.id && classification !== 'conflict') {
             followers.push(file.id);

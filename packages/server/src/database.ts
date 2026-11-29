@@ -315,6 +315,18 @@ export const SERVER_MIGRATIONS: readonly { readonly name: string; readonly sql: 
       ALTER TABLE job_entries ADD COLUMN duplicate_forced INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    // The work a human chose for the video at `path` (a validation, a corrected match), as the
+    // candidate's JSON: the next scans take it instead of weighing the name again.
+    name: 'server:005-manual-matches',
+    sql: `
+      CREATE TABLE manual_matches (
+        path TEXT PRIMARY KEY,
+        candidate TEXT NOT NULL,
+        chosen_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 /** Opens the single SQLite file of the config directory, shared with the CLI and the cache. */

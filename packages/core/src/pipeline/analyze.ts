@@ -1,5 +1,6 @@
 import { throwIfCancelled } from '../errors.js';
 import { Matcher } from '../matching/matcher.js';
+import { candidateKey } from '../matching/score.js';
 import type { MatchingConfig } from '../matching/config.js';
 import { createPlan, type PlanInput, type PlannerOptions } from '../planning/planner.js';
 import type { CollectionOverride } from '../collections.js';
@@ -68,6 +69,13 @@ export interface AnalyzeOptions {
    * matched as usual.
    */
   readonly forced?: Candidate;
+  /**
+   * The work a human validated earlier for the file at this path, if any. A unit whose every file
+   * was validated for one same work takes it with no search, as `forced` does: without it, a later
+   * scan of a library whose names carry no TMDB id weighs the name alone again, and a work the name
+   * does not settle comes back to be validated after every scan. `forced` still wins.
+   */
+  readonly remembered?: (path: string) => Candidate | undefined;
   readonly sidecarExtensions?: readonly string[];
   /**
    * What the owner decided about the collection of a matched movie, if anything. Read when the
@@ -171,6 +179,28 @@ function matchingUnits(
 const fits = (candidate: Candidate, parsed: ParsedMedia): boolean =>
   parsed.kind === (candidate.kind === 'series' ? 'episode' : 'movie');
 
+/** The work every file of `unit` was validated for, when they all were, for one work that fits them. */
+function recalledFor(
+  unit: readonly number[],
+  files: readonly DiscoveredFile[],
+  parsedFiles: readonly ParsedMedia[],
+  remembered: AnalyzeOptions['remembered'],
+): Candidate | undefined {
+  if (remembered === undefined) {
+    return undefined;
+  }
+  const picks = unit.map((index) => remembered((files[index] as DiscoveredFile).path));
+  const [first] = picks;
+  if (first === undefined) {
+    return undefined;
+  }
+  const key = candidateKey(first);
+  const agree = picks.every((pick) => pick !== undefined && candidateKey(pick) === key);
+  return agree && unit.every((index) => fits(first, parsedFiles[index] as ParsedMedia))
+    ? first
+    : undefined;
+}
+
 /** The outcome of a choice made by hand: as sure as a match can be. */
 const chosen = (candidate: Candidate): MatchOutcome => ({
   status: 'matched',
@@ -233,12 +263,15 @@ export async function analyze(
     concurrency,
     async (unit) => {
       const { forced } = options;
-      const flat =
+      const settled =
         forced && unit.every((index) => fits(forced, parsedFiles[index] as ParsedMedia))
-          ? unit.map((): MatchOutcome => chosen(forced))
-          : unit.length === 1
-            ? [await matcher.match(parsedFiles[unit[0] as number] as ParsedMedia)]
-            : await matcher.matchRelease(unit.map((index) => parsedFiles[index] as ParsedMedia));
+          ? forced
+          : recalledFor(unit, files, parsedFiles, options.remembered);
+      const flat = settled
+        ? unit.map((): MatchOutcome => chosen(settled))
+        : unit.length === 1
+          ? [await matcher.match(parsedFiles[unit[0] as number] as ParsedMedia)]
+          : await matcher.matchRelease(unit.map((index) => parsedFiles[index] as ParsedMedia));
       unit.forEach((index, position) => {
         outcomes[index] = flat[position] as MatchOutcome;
         options.onProgress?.(++done, files.length, files[index] as DiscoveredFile);
