@@ -39,6 +39,15 @@ look of the Raidtech ecosystem and a few additions for a TrueNAS + JDownloader +
   set aside in the configuration folder, and undoing the batch puts it back.
 - **A file stays in its library**: in Arrivals, a file found in a library defaults to that library as
   its destination (an anime in Animes is no longer offered Series).
+- **Validations are remembered**: a work chosen by hand is kept for the file's path, so the next scans
+  take it instead of reading the name again (an episode TMDB lacks included).
+- **Ignore for good**: an ignored file stays out of the next scans (a special, a bonus TMDB does not
+  know); Settings › Ignored files shows it again.
+- **Discord cards**: one card per work that went through, with its poster, library and quality, and a
+  link button to the files to validate or to the History once the address of the UI is set
+  (`notify.publicUrl`).
+- **Fixes**: completing the NFO and images of a file already in place is no longer reported as a
+  failure, and a TMDB image sent with no content type is accepted when it is one.
 - **JDownloader scripts** in [`contrib/jdownloader/`](contrib/jdownloader/README.md): two Event
   Scripter scripts move finished downloads (and extracted archives) to the watched folder, then remove
   the empty folders they leave.
