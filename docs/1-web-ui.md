@@ -266,7 +266,8 @@ the next scan of its folder read it.
 - Both have a **path mapping** for when the media server sees the folders under other paths.
 - **Webhooks**: generic, Gotify, ntfy or Discord, each told about transferred files, failures and/or
   files to validate. An address stays secret once saved. **Send a test notification** checks every
-  target.
+  target. **Address of Raidtech Organizer** (where you open the UI) gives the Discord cards a button
+  to the files to validate or to the History.
 
 Details in [Configuration](6-configuration.md#notifications).
 

@@ -1,4 +1,5 @@
 import type { NotifyConfig } from '@kinoshelf/core';
+import { discordPayload, type CardContext } from './discord.js';
 import type { Notification } from './message.js';
 
 export type WebhookConfig = NonNullable<NotifyConfig['webhooks']>[number];
@@ -12,9 +13,6 @@ export interface HttpRequest {
 }
 
 const JSON_HEADERS = { 'content-type': 'application/json' } as const;
-
-/** Discord refuses a longer `content`. */
-const DISCORD_LIMIT = 2000;
 
 const isFailure = (notification: Notification): boolean => notification.event === 'failed';
 
@@ -31,7 +29,11 @@ const NTFY_TAGS: Record<Notification['event'], string[]> = {
  * codes; the others fit the format of a notification service, a failure being the loud one.
  * The target's own `headers` win, for the key a service wants in one.
  */
-export function buildRequest(target: WebhookConfig, notification: Notification): HttpRequest {
+export function buildRequest(
+  target: WebhookConfig,
+  notification: Notification,
+  context: CardContext = { libraries: [] },
+): HttpRequest {
   const request = (
     headers: Record<string, string>,
     body: unknown,
@@ -71,13 +73,13 @@ export function buildRequest(target: WebhookConfig, notification: Notification):
       );
     }
     case 'discord': {
-      const content = `**${notification.title}**\n${notification.message}`;
-      return request(JSON_HEADERS, {
-        content:
-          content.length > DISCORD_LIMIT ? `${content.slice(0, DISCORD_LIMIT - 1)}…` : content,
-        // A release named `@everyone` must not ping the whole channel: a file name is not a mention.
-        allowed_mentions: { parse: [] },
-      });
+      const { body, buttons } = discordPayload(notification, context);
+      // A webhook made in a channel's settings sends a link button only when asked to.
+      const url = new URL(target.url);
+      if (buttons) {
+        url.searchParams.set('with_components', 'true');
+      }
+      return request(JSON_HEADERS, body, url.toString());
     }
     case 'generic':
       return request(JSON_HEADERS, notification);

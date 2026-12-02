@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { deliver } from '../src/notify/delivery.js';
+import { createTranslator } from '@kinoshelf/i18n';
+import { DISCORD_COLORS } from '../src/notify/discord.js';
 import { buildRequest, type WebhookConfig } from '../src/notify/formats.js';
 import { JellyfinClient, parseLibraries } from '../src/notify/jellyfin.js';
 import type { Notification } from '../src/notify/message.js';
@@ -119,13 +121,119 @@ describe('buildRequest', () => {
     );
   });
 
-  it('speaks Discord, within its limit', () => {
-    expect(json(buildRequest(target('discord'), ok).body)).toEqual({
-      content: '**T**\nM',
+  it('speaks Discord: a colored card, within its limits, and no mention', () => {
+    const request = buildRequest(target('discord'), failed);
+    expect(request.url).toBe('https://h.example/path');
+    expect(json(request.body)).toEqual({
+      embeds: [
+        { title: 'T', description: 'M', color: DISCORD_COLORS.failed, timestamp: failed.at },
+      ],
       allowed_mentions: { parse: [] },
     });
     const long = buildRequest(target('discord'), { ...ok, message: 'x'.repeat(5000) });
-    expect((json(long.body).content as string).length).toBe(2000);
+    const [card] = json(long.body).embeds as { description: string; color: number }[];
+    expect(card?.description.length).toBe(4096);
+    expect(card?.color).toBe(DISCORD_COLORS.transferred);
+  });
+
+  describe('Discord cards', () => {
+    const translate = createTranslator('en');
+    const context = {
+      translate,
+      publicUrl: 'https://organizer.example',
+      libraries: [
+        { id: 'films', name: 'Films', source: '/media/films', typed: true },
+        { id: 'shows', name: 'Series', source: '/media/shows', typed: true },
+      ],
+    };
+    const episode = (n: number) => ({
+      path: `/dl/Zorp.S01E0${String(n)}.mkv`,
+      destination: `/media/shows/Zorp (2010)/Season 01/Zorp - s01e0${String(n)}.mkv`,
+      kind: 'series' as const,
+      status: 'done' as const,
+      work: {
+        title: 'Zorp',
+        year: 2010,
+        tmdbId: 77,
+        posterPath: '/zorp.jpg',
+        season: 1,
+        episode: n,
+        screenSize: '1080p',
+      },
+    });
+    const movie = {
+      path: '/dl/Dune.2021.2160p.mkv',
+      destination: '/media/films/Dune (2021)/Dune (2021).mkv',
+      kind: 'movie' as const,
+      status: 'done' as const,
+      work: {
+        title: 'Dune',
+        year: 2021,
+        tmdbId: 438631,
+        posterPath: '/dune.jpg',
+        screenSize: '2160p',
+      },
+    };
+
+    it('shows one card per work that went through, with its poster, library and quality', () => {
+      const request = buildRequest(
+        target('discord'),
+        { ...ok, title: '3 files transferred', files: [episode(1), episode(2), movie] },
+        context,
+      );
+      const { embeds, components } = json(request.body) as {
+        embeds: Record<string, unknown>[];
+        components?: unknown;
+      };
+      expect(embeds).toHaveLength(2);
+      expect(embeds[0]).toMatchObject({
+        author: { name: '3 files transferred' },
+        title: 'Zorp (2010) · 2 episodes',
+        description: 'S01E01 · S01E02',
+        thumbnail: { url: 'https://image.tmdb.org/t/p/w342/zorp.jpg' },
+        fields: [
+          { name: 'Library', value: 'Series', inline: true },
+          { name: 'Quality', value: '1080p', inline: true },
+        ],
+      });
+      expect(embeds[1]).toMatchObject({ title: 'Dune (2021)', timestamp: ok.at });
+      // A transfer that went through needs no look: no button.
+      expect(components).toBeUndefined();
+      expect(request.url).toBe('https://h.example/path');
+    });
+
+    it('carries a link button to what needs a look, and asks Discord to keep it', () => {
+      const request = buildRequest(
+        target('discord', 'https://discord.example/api/webhooks/1/x?thread_id=9'),
+        { ...failed, event: 'needs-review', link: '/libraries/films?state=review' },
+        context,
+      );
+      expect(new URL(request.url).searchParams.get('with_components')).toBe('true');
+      expect(new URL(request.url).searchParams.get('thread_id')).toBe('9');
+      expect(json(request.body).components).toEqual([
+        {
+          type: 1,
+          components: [
+            {
+              type: 2,
+              style: 5,
+              label: 'Open in Raidtech Organizer',
+              url: 'https://organizer.example/libraries/films?state=review',
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('has no button without the address of the UI', () => {
+      const request = buildRequest(
+        target('discord'),
+        { ...failed, link: '/history/b1' },
+        { translate, libraries: context.libraries },
+      );
+      expect(json(request.body).components).toBeUndefined();
+      expect(request.url).toBe('https://h.example/path');
+    });
   });
 
   it('lets the target’s own headers win', () => {

@@ -10,6 +10,19 @@ export interface ErrorBody {
   readonly params?: Readonly<Record<string, string | number>> | undefined;
 }
 
+/** The work a file was matched to, as a message names it. */
+export interface WorkInfo {
+  readonly title: string;
+  readonly year?: number | undefined;
+  readonly tmdbId?: number | undefined;
+  /** The poster's TMDB path (`/abc.jpg`). */
+  readonly posterPath?: string | undefined;
+  readonly season?: number | undefined;
+  readonly episode?: number | undefined;
+  /** `1080p`, `2160p`… */
+  readonly screenSize?: string | undefined;
+}
+
 /** A file of a finished transfer, with what is needed to tell the media servers where to look. */
 export interface OutcomeFile {
   readonly path: string;
@@ -17,6 +30,7 @@ export interface OutcomeFile {
   readonly kind: 'movie' | 'series';
   readonly status: 'done' | 'failed';
   readonly error?: ErrorBody | undefined;
+  readonly work?: WorkInfo | undefined;
 }
 
 export interface ExecutionOutcome {
@@ -43,9 +57,16 @@ export interface Notification {
   readonly files?: readonly {
     readonly path: string;
     readonly destination: string | null;
+    readonly kind?: 'movie' | 'series';
     readonly status: 'done' | 'failed';
     readonly error?: ErrorBody;
+    readonly work?: WorkInfo;
   }[];
+  /**
+   * Where the UI shows what this is about, as a path of the UI (`/arrivals`, `/history/<id>`):
+   * a format that can carry a button prefixes it with the configured address.
+   */
+  readonly link?: string;
   /** There were more files than `files` lists. */
   readonly truncated?: boolean;
   readonly error?: ErrorBody;
@@ -72,8 +93,10 @@ function listed(files: readonly OutcomeFile[]): Pick<Notification, 'files' | 'tr
       withoutUndefined({
         path: file.path,
         destination: file.destination,
+        kind: file.kind,
         status: file.status,
         error: file.error && withoutUndefined({ ...file.error }),
+        work: file.work && withoutUndefined({ ...file.work }),
       }),
     ) as NonNullable<Notification['files']>,
     ...(files.length > MAX_FILES && { truncated: true }),
@@ -119,9 +142,14 @@ export function transferredNotification(
     message: [t('notify.failed.files.message', { done, failed, path: job.path }), ...lines].join(
       '\n',
     ),
+    link: historyLink(job, execution),
     ...base,
   };
 }
+
+/** The line of the history a failure is told on: its batch, else the job itself. */
+const historyLink = (job: Job, execution?: { batchId: string | null }): string =>
+  `/history/${encodeURIComponent(execution?.batchId ?? job.id)}`;
 
 export function jobFailedNotification(
   t: Translate,
@@ -136,6 +164,7 @@ export function jobFailedNotification(
     message: t('notify.failed.job.message', { path: job.path, reason: describeError(t, error) }),
     at: at.toISOString(),
     job: jobRef(job),
+    link: historyLink(job),
     error: withoutUndefined({ ...error }),
   };
 }
@@ -158,15 +187,21 @@ export function executionFailedNotification(
     at: at.toISOString(),
     job: jobRef(job),
     execution: { id: execution.id, batchId: execution.batchId, done: 0, failed: 0 },
+    link: historyLink(job, execution),
     error: withoutUndefined({ ...error }),
   };
 }
 
+/**
+ * `library`: the typed library the job scanned, whose own list holds its files to validate;
+ * otherwise they wait in Arrivals.
+ */
 export function reviewNotification(
   t: Translate,
   job: Job,
   counts: { ambiguous: number; unrecognized: number; conflict: number },
   at: Date,
+  library?: string,
 ): Notification {
   const count = counts.ambiguous + counts.unrecognized + counts.conflict;
   return {
@@ -175,6 +210,10 @@ export function reviewNotification(
     message: t('notify.review.message', { count, path: job.path, ...counts }),
     at: at.toISOString(),
     job: jobRef(job),
+    link:
+      library === undefined
+        ? '/arrivals'
+        : `/libraries/${encodeURIComponent(library)}?state=review`,
     review: counts,
   };
 }

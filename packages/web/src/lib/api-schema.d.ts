@@ -398,6 +398,8 @@ export interface paths {
                                 format: "generic" | "gotify" | "ntfy" | "discord";
                                 on: ("transferred" | "failed" | "needs-review")[];
                             }[];
+                            /** @description The address the UI is opened at, for the links of a notification. */
+                            publicUrl: string | null;
                             watch: {
                                 settleSeconds: number | null;
                                 pollSeconds: number | null;
@@ -514,6 +516,8 @@ export interface paths {
                                 [key: string]: string;
                             } | null;
                         }[];
+                        /** Format: uri */
+                        publicUrl?: string | null;
                         watch?: {
                             settleSeconds?: number | null;
                             pollSeconds?: number | null;
@@ -587,6 +591,8 @@ export interface paths {
                                 format: "generic" | "gotify" | "ntfy" | "discord";
                                 on: ("transferred" | "failed" | "needs-review")[];
                             }[];
+                            /** @description The address the UI is opened at, for the links of a notification. */
+                            publicUrl: string | null;
                             watch: {
                                 settleSeconds: number | null;
                                 pollSeconds: number | null;

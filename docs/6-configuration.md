@@ -152,7 +152,12 @@ webhook is told what happened.
 - **Webhook formats**: `generic` (Kinoshelf's own JSON: event, title, message and details, for a
   script, n8n or Home Assistant), `gotify` (`https://gotify.example/message?token=…`), `ntfy`
   (`https://ntfy.sh/<topic>`, or your own server) and `discord` (the webhook URL made in the
-  channel's Integrations).
+  channel's Integrations). Discord gets cards: one per work that went through, with its poster,
+  library and quality (a show's episodes together), and one card for a failure or for files to
+  validate, colored by event.
+- **Address of the UI** (`notify.publicUrl`, such as `https://organizer.example.com`): with it, a
+  Discord card for files to validate gets a button to their list (the library's, or Arrivals), and a
+  failure a button to its line of the History. Without it, no button.
 - **Events** (`on`): `transferred`, `failed`, `needs-review` (default: `transferred` and `failed`).
 - **Headers**: a webhook can send extra `headers`. Addresses and headers are secrets: the Settings
   never show them again, and the logs wipe them.

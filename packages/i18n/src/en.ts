@@ -150,6 +150,12 @@ export const en = {
     '{count, plural, one {# file of {path} needs} other {# files of {path} need}} a decision: {ambiguous} ambiguous, {unrecognized} unrecognized, {conflict} in conflict.',
   'notify.test.title': 'Raidtech Organizer test',
   'notify.test.message': 'This is a test notification.',
+  'notify.card.review': 'Open in Raidtech Organizer',
+  'notify.card.history': 'View in the history',
+  'notify.card.library': 'Library',
+  'notify.card.quality': 'Quality',
+  'notify.card.episodes': '{count, plural, one {# episode} other {# episodes}}',
+  'notify.card.more': '{count, plural, one {# more work} other {# more works}}',
 
   'error.server.port-in-use':
     'Port {port} is already in use on {host}: another server is listening there. Stop it, or choose another port with KINOSHELF_PORT.',
@@ -1841,6 +1847,9 @@ export const en = {
   'web.settings.webhooks.empty': 'No webhook.',
   'web.settings.webhooks.hint':
     'An existing address stays secret and is kept. Paste a URL only for a new webhook.',
+  'web.settings.webhooks.publicUrl': 'Address of Raidtech Organizer',
+  'web.settings.webhooks.publicUrl.hint':
+    'Where you open this page, such as https://organizer.example.com. Discord messages then get a button to the files to review or to the history; empty, no button.',
   'web.settings.webhooks.url': 'Webhook URL',
   'web.settings.webhooks.kept': 'Address kept: {target}',
   'web.settings.webhooks.format': 'Payload format',

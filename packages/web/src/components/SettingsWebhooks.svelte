@@ -20,6 +20,8 @@
   // Read once: the page replaces nothing under a form being edited.
   /* svelte-ignore state_referenced_locally */
   let rows = $state<WebhookRow[]>(webhookRows(settings.webhooks));
+  /* svelte-ignore state_referenced_locally */
+  let publicUrl = $state(settings.publicUrl ?? '');
   let testing = $state(false);
   let results = $state<readonly TestResult[] | undefined>(undefined);
   let testFailure = $state<unknown>(undefined);
@@ -30,7 +32,11 @@
         throw new FormError(t('web.settings.invalid.url'));
       }
     }
-    await save({ webhooks: webhooksPatch(rows) });
+    const address = publicUrl.trim();
+    if (address !== '' && !isHttpUrl(address)) {
+      throw new FormError(t('web.settings.invalid.url'));
+    }
+    await save({ webhooks: webhooksPatch(rows), publicUrl: address === '' ? null : address });
   }
 
   // `settings` is replaced by the page after a save: the rows follow it.
@@ -62,6 +68,18 @@
 
 <SettingsSection title={t('web.settings.webhooks.title')} onsubmit={submit}>
   <p class="muted hint">{t('web.settings.webhooks.hint')}</p>
+
+  <div class="field">
+    <label for="public-url">{t('web.settings.webhooks.publicUrl')}</label>
+    <input
+      id="public-url"
+      class="input mono"
+      type="url"
+      placeholder="https://organizer.example.com"
+      bind:value={publicUrl}
+    />
+    <span class="muted hint">{t('web.settings.webhooks.publicUrl.hint')}</span>
+  </div>
 
   {#if rows.length === 0}
     <p class="muted">{t('web.settings.webhooks.empty')}</p>

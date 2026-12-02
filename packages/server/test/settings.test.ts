@@ -285,6 +285,16 @@ describe('PATCH /api/settings', () => {
     expect(await h.file()).toBe('locale: en\n');
   });
 
+  it('keeps the address of the UI without its trailing slash, and removes it with null', async () => {
+    const h = await withConfig('locale: en\n');
+    const set = await h.patch({ publicUrl: 'https://organizer.example/' });
+    expect(set.json<{ publicUrl: string | null }>().publicUrl).toBe('https://organizer.example');
+    expect(await h.file()).toBe('locale: en\nnotify:\n  publicUrl: https://organizer.example\n');
+    expect((await h.patch({ publicUrl: 'not an address' })).statusCode).toBe(400);
+    await h.patch({ publicUrl: null });
+    expect(await h.file()).toBe('locale: en\n');
+  });
+
   it('rebuilds the notifier, so a new target is reached without a restart', async () => {
     const h = await withConfig('locale: en\n');
     expect(h.app.notifier.targets.webhooks).toBe(0);

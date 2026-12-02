@@ -558,6 +558,7 @@ export const settingsSchema = {
     'plex',
     'jellyfin',
     'webhooks',
+    'publicUrl',
     'watch',
     'processing',
     'retention',
@@ -620,6 +621,11 @@ export const settingsSchema = {
           on: { type: 'array', items: { type: 'string', enum: webhookEvents } },
         },
       },
+    },
+    publicUrl: {
+      type: 'string',
+      nullable: true,
+      description: 'The address the UI is opened at, for the links of a notification.',
     },
     watch: {
       type: 'object',
@@ -744,6 +750,7 @@ export const settingsPatchSchema = {
         },
       },
     },
+    publicUrl: nullable(httpUrl),
     watch: nullable({
       type: 'object',
       additionalProperties: false,

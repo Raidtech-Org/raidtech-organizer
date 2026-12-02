@@ -42,6 +42,8 @@ export interface SettingsPatch {
     on?: Nullable<('transferred' | 'failed' | 'needs-review')[]>;
     headers?: Nullable<Record<string, string>>;
   }[];
+  /** The address the UI is opened at (`https://organizer.example`), for the links of a notification. */
+  publicUrl?: Nullable<string>;
   /**
    * How watched libraries are scanned (the folders themselves are libraries with `watch: true`,
    * see `PATCH /api/libraries/{id}`); `null` goes back to the defaults.
@@ -124,6 +126,7 @@ export function presentSettings(config: Config, env: Env): unknown {
       format: webhook.format ?? 'generic',
       on: webhook.on ?? ['transferred', 'failed'],
     })),
+    publicUrl: config.notify?.publicUrl ?? null,
     // Shown once a library is watched, even with no setting of its own yet.
     watch:
       config.watch || watchedFolders(config).length > 0
@@ -166,6 +169,8 @@ function merged(
     ),
   );
 }
+
+const publicUrlOf = (url: string): string => url.trim().replace(/\/+$/, '');
 
 /** Turns a request into the edits of `config.yaml`, against the configuration as it is now. */
 export function editsFor(patch: SettingsPatch, config: Config): ConfigEdit[] {
@@ -218,6 +223,12 @@ export function editsFor(patch: SettingsPatch, config: Config): ConfigEdit[] {
       return merged(base, changes);
     });
     edits.push(set(['notify', 'webhooks'], next.length > 0 ? next : null));
+  }
+  if (patch.publicUrl !== undefined) {
+    // Kept without its trailing slash, so a link is the address and a path.
+    edits.push(
+      set(['notify', 'publicUrl'], patch.publicUrl === null ? null : publicUrlOf(patch.publicUrl)),
+    );
   }
 
   if (watch !== undefined) {

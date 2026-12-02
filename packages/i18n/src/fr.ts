@@ -158,6 +158,12 @@ export const fr: Record<keyof typeof en, string> = {
     '{count, plural, one {# fichier de {path} attend} other {# fichiers de {path} attendent}} une décision : {ambiguous, plural, one {# ambigu} other {# ambigus}}, {unrecognized, plural, one {# non reconnu} other {# non reconnus}}, {conflict} en conflit.',
   'notify.test.title': 'Test Raidtech Organizer',
   'notify.test.message': 'Ceci est une notification de test.',
+  'notify.card.review': 'Ouvrir dans Raidtech Organizer',
+  'notify.card.history': 'Voir dans l’historique',
+  'notify.card.library': 'Bibliothèque',
+  'notify.card.quality': 'Qualité',
+  'notify.card.episodes': '{count, plural, one {# épisode} other {# épisodes}}',
+  'notify.card.more': '{count, plural, one {# autre œuvre} other {# autres œuvres}}',
 
   'error.server.port-in-use':
     'Le port {port} est déjà utilisé sur {host} : un autre serveur y écoute. Arrêtez-le, ou choisissez un autre port avec KINOSHELF_PORT.',
@@ -1896,6 +1902,9 @@ export const fr: Record<keyof typeof en, string> = {
   'web.settings.webhooks.empty': 'Aucun webhook.',
   'web.settings.webhooks.hint':
     'Une adresse existante reste secrète et est conservée. Collez une URL seulement pour un nouveau webhook.',
+  'web.settings.webhooks.publicUrl': 'Adresse de Raidtech Organizer',
+  'web.settings.webhooks.publicUrl.hint':
+    'Là où vous ouvrez cette page, par exemple https://organizer.example.com. Les messages Discord ont alors un bouton vers les fichiers à valider ou vers l’historique ; vide, pas de bouton.',
   'web.settings.webhooks.url': 'URL du webhook',
   'web.settings.webhooks.kept': 'Adresse conservée : {target}',
   'web.settings.webhooks.format': 'Format du message',

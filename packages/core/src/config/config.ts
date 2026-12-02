@@ -173,6 +173,11 @@ const configSchema = z
         webhooks: z.array(webhookSchema).optional(),
         plex: mediaServerSchema.extend({ section: z.number().int().min(1).optional() }).optional(),
         jellyfin: mediaServerSchema.optional(),
+        /**
+         * The address the UI is opened at (`https://organizer.example`): the links a notification
+         * carries (a button to the files to review) start with it. None, no link.
+         */
+        publicUrl: httpUrl.optional(),
       })
       .optional(),
     /** Server: submit what lands in these folders, once complete. */

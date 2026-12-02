@@ -62,6 +62,7 @@ import type { Job, JobStore, PlanSettings } from './jobs.js';
 import type { LibrarySnapshot } from './library-items.js';
 import type { MatchState, MatchTracker } from './matches.js';
 import { ManualMatches, pathsOf } from './manual-matches.js';
+import type { WorkInfo } from './notify/message.js';
 import { IgnoredFiles, type IgnoredFile } from './ignored-files.js';
 import type { ExecutionOutcome, OutcomeFile } from './notify/message.js';
 import {
@@ -126,6 +127,31 @@ export interface ServiceDeps extends ProcessorDeps {
   readonly matches: MatchTracker;
   /** Replaces the download of the images a plan writes, for tests: the default is the network. */
   readonly fetchImage?: ImageFetcher;
+}
+
+/** The work a planned file was matched to, for a notification to name it (its candidate, else the name read). */
+function workOf(entry: Entry): WorkInfo | undefined {
+  const id = entry.item?.externalId;
+  if (!id) {
+    return undefined;
+  }
+  const chosen = entry.candidates.find(
+    (candidate) => candidate.id.provider === id.provider && candidate.id.id === id.id,
+  );
+  const { parsed } = entry;
+  const title = chosen?.title ?? parsed.title;
+  if (title === undefined) {
+    return undefined;
+  }
+  return {
+    title,
+    year: chosen?.year ?? parsed.year,
+    tmdbId: id.provider === 'tmdb' ? id.id : undefined,
+    posterPath: chosen?.posterPath,
+    season: parsed.season,
+    episode: parsed.episodes[0],
+    screenSize: parsed.screenSize,
+  };
 }
 
 const report = (result: OperationResult): OperationReport => ({
@@ -1161,6 +1187,7 @@ export class Service {
           path: entry.path,
           destination: main?.operation.destination ?? null,
           kind: entry.parsed.kind === 'episode' ? 'series' : 'movie',
+          work: workOf(entry),
           status,
           ...(status === 'failed' && {
             error: main?.error ??

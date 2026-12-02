@@ -6,6 +6,7 @@ import type { Job } from '../jobs.js';
 import type { CollectionImageServer } from './collection-images.js';
 import { deliver, type DeliveryOptions, type DeliveryResult } from './delivery.js';
 import { buildRequest, type HttpRequest, type WebhookConfig } from './formats.js';
+import type { CardContext } from './discord.js';
 import { JellyfinClient } from './jellyfin.js';
 import {
   executionFailedNotification,
@@ -78,6 +79,8 @@ export interface DeliveryRecord {
  */
 export class Notifier {
   private webhooks: readonly WebhookConfig[] = [];
+  /** What a message's card needs beside the notification: the UI's address, the libraries. */
+  private card: CardContext = { libraries: [] };
   private plex: PlexClient | undefined;
   private jellyfin: JellyfinClient | undefined;
   private translate: Translate;
@@ -98,6 +101,16 @@ export class Notifier {
     const { log } = this.deps;
     this.translate = translate;
     this.webhooks = config.notify?.webhooks ?? [];
+    this.card = {
+      translate,
+      libraries: (config.libraries ?? []).map(({ id, name, source, type }) => ({
+        id,
+        name,
+        source,
+        typed: type !== undefined,
+      })),
+      ...(config.notify?.publicUrl !== undefined && { publicUrl: config.notify.publicUrl }),
+    };
 
     const { plex, jellyfin } = config.notify ?? {};
     // A token typed in the settings wins; otherwise the one the sign-in with Plex made.
@@ -139,8 +152,16 @@ export class Notifier {
   jobDone(job: Job, counts: { ambiguous: number; unrecognized: number; conflict: number }): void {
     const { ambiguous, unrecognized, conflict } = counts;
     if (ambiguous + unrecognized + conflict > 0) {
+      // A library's own scan lists its files to validate there; anything else waits in Arrivals.
+      const library = this.card.libraries.find(({ id, typed }) => typed && id === job.libraryId);
       this.dispatch(
-        reviewNotification(this.translate, job, { ambiguous, unrecognized, conflict }, this.now()),
+        reviewNotification(
+          this.translate,
+          job,
+          { ambiguous, unrecognized, conflict },
+          this.now(),
+          library?.id,
+        ),
       );
     }
   }
@@ -214,7 +235,7 @@ export class Notifier {
         outcome(
           redactUrl(webhook.url),
           'webhook',
-          await this.send(buildRequest(webhook, notification)),
+          await this.send(buildRequest(webhook, notification, this.card)),
         ),
       ),
       ...(this.plex ? [this.plex.check().then((r) => outcome('plex', 'plex', r))] : []),
@@ -230,7 +251,7 @@ export class Notifier {
         continue;
       }
       this.track(async () => {
-        const result = await this.send(buildRequest(webhook, notification));
+        const result = await this.send(buildRequest(webhook, notification, this.card));
         const where = redactUrl(webhook.url);
         this.record({
           kind: 'webhook',

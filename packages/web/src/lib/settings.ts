@@ -36,6 +36,8 @@ export interface Settings {
     readonly format: WebhookFormat;
     readonly on: readonly WebhookEvent[];
   }[];
+  /** The address the UI is opened at, for the links of a notification. */
+  readonly publicUrl: string | null;
   readonly watch: {
     readonly settleSeconds: number | null;
     readonly pollSeconds: number | null;
