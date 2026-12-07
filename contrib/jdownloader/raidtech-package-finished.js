@@ -10,6 +10,11 @@
 // INCOMING is JDownloader's download folder: the package folders left empty in it are removed,
 // never INCOMING itself.
 
+// JDownloader asks to allow each kind of file access, and forgets the answer when it is stopped
+// before saving it (a container restart): the script then waits for a click, and the downloads
+// stay where they are. This script only works under DONE and INCOMING: no questions for it.
+disablePermissionChecks();
+
 var DONE = '/output/termines';
 var INCOMING = '/output/en-cours';
 // An empty folder this script did not empty itself is removed only once it has been quiet this

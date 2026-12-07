@@ -80,10 +80,18 @@ function run(name, variables) {
     );
   const logged = [];
   const names = Object.keys(variables);
-  new Function(...names, 'getPath', 'log', code)(
+  // ScriptEnvironment: until the script turns the checks off, a file access would wait for a click.
+  let checks = true;
+  new Function(...names, 'getPath', 'log', 'disablePermissionChecks', code)(
     ...names.map((key) => variables[key]),
-    getPath,
+    (path) => {
+      if (checks) throw new Error(`JDownloader would ask to allow access to ${path}`);
+      return getPath(path);
+    },
     (line) => logged.push(line),
+    () => {
+      checks = false;
+    },
   );
   return { done, logged };
 }
