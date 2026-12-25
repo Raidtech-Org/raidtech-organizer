@@ -43,6 +43,19 @@ export interface ParsedMedia {
   /** Episode numbers; several values for a double episode. Empty for a movie. */
   readonly episodes: readonly number[];
   readonly episodeTitle?: string;
+  /**
+   * The name says the file is a special (`OAV`, `OVA`, `OAD`) and gives no season and episode. The
+   * other fields are read as if it said nothing; `analyze` looks for the episode it is among the
+   * provider's season 0, and the reading becomes that episode's when it finds one.
+   */
+  readonly special?: {
+    /** The show's title, without the label. */
+    readonly title: string;
+    /** The season its folder or its name mentions: the one it was released with. */
+    readonly season?: number;
+    /** `OAV 2`: which one of several. Not the provider's number. */
+    readonly number?: number;
+  };
   /** Extension without the dot, lowercase (e.g. `mkv`). */
   readonly extension?: string;
   /**

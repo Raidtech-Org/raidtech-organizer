@@ -1531,6 +1531,16 @@ export const fr: Record<keyof typeof en, string> = {
   'web.queue.search.searching': 'Recherche…',
   'web.queue.search.none': 'Rien trouvé pour cette recherche.',
   'web.queue.search.results': 'Résultats de la recherche',
+  'web.queue.episode': 'Épisode',
+  'web.queue.episode.season': 'Saison',
+  'web.queue.episode.episode': 'Épisode',
+  'web.queue.episode.pick': 'Choisir…',
+  'web.queue.episode.minutes': '{minutes} min',
+  'web.queue.episode.loading': 'Lecture des épisodes sur TMDB…',
+  'web.queue.episode.none': 'TMDB ne liste aucun épisode pour cette série.',
+  'web.queue.episode.hint':
+    'Le nom du fichier ne dit pas quel épisode c’est. Les OAV sont dans les épisodes spéciaux.',
+  'web.queue.destination.pick-episode': 'Choisissez un épisode pour voir où irait le fichier.',
   'web.queue.size': 'Taille d’image',
   'web.queue.size.auto': 'Automatique',
   'web.queue.size.hint':

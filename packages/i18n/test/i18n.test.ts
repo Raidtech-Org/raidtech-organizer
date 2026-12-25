@@ -40,6 +40,7 @@ describe('catalogs', () => {
     // Words spelled the same in both languages are listed here, so a real omission still shows.
     const SAME_IN_BOTH: readonly string[] = [
       'entry.score',
+      'web.queue.episode.minutes',
       'web.library.scan.running',
       'web.collection.filter.label',
       'web.collection.sort.collection',

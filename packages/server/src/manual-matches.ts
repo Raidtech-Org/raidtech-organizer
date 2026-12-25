@@ -1,4 +1,7 @@
-import type { Candidate, Database, PlanItem } from '@kinoshelf/core';
+import type { Candidate, Database, EpisodeChoice, PlanItem } from '@kinoshelf/core';
+
+/** The episode lies beside the work's own fields, so a row written before it existed reads the same. */
+type StoredChoice = Candidate & { readonly picked?: EpisodeChoice };
 
 /**
  * The works chosen by hand, by path: a validation, or a match corrected from a work's page. A scan
@@ -10,20 +13,43 @@ import type { Candidate, Database, PlanItem } from '@kinoshelf/core';
 export class ManualMatches {
   constructor(private readonly database: Database) {}
 
-  remember(paths: readonly string[], candidate: Candidate, now = new Date()): void {
+  /** `episode`: the one picked with the series, for a name that says none (an `OAV`). */
+  remember(
+    paths: readonly string[],
+    candidate: Candidate,
+    { episode, now = new Date() }: { episode?: EpisodeChoice | undefined; now?: Date } = {},
+  ): void {
     const statement = this.database.prepare(
       'INSERT OR REPLACE INTO manual_matches (path, candidate, chosen_at) VALUES (?, ?, ?)',
     );
     for (const path of new Set(paths)) {
-      statement.run(path, JSON.stringify(candidate), now.toISOString());
+      statement.run(
+        path,
+        JSON.stringify({ ...candidate, ...(episode && { picked: episode }) }),
+        now.toISOString(),
+      );
     }
   }
 
   recall(path: string): Candidate | undefined {
+    const stored = this.read(path);
+    if (stored === undefined) {
+      return undefined;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { picked: _picked, ...candidate } = stored;
+    return candidate;
+  }
+
+  recallEpisode(path: string): EpisodeChoice | undefined {
+    return this.read(path)?.picked;
+  }
+
+  private read(path: string): StoredChoice | undefined {
     const row = this.database
       .prepare('SELECT candidate FROM manual_matches WHERE path = ?')
       .get(path) as { candidate: string } | undefined;
-    return row === undefined ? undefined : (JSON.parse(row.candidate) as Candidate);
+    return row === undefined ? undefined : (JSON.parse(row.candidate) as StoredChoice);
   }
 }
 

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isSea } from 'node:sea';
-import { errnoCode, pictureSize, type FileTraits } from '@kinoshelf/core';
+import { errnoCode, pictureSize, type FileTraits, type SpecialClues } from '@kinoshelf/core';
 import { languageShort } from '@kinoshelf/i18n';
 import type { LibraryItemStore } from './library-items.js';
 
@@ -207,6 +207,33 @@ export const probePictureSize: SizeReader = (path) =>
       },
     );
   });
+
+/** Pure, so the shape of ffprobe's JSON is tested without running it. */
+export function cluesFromFormat(output: string): SpecialClues {
+  const { format = {} } = JSON.parse(output) as {
+    format?: { duration?: string; tags?: Record<string, string> };
+  };
+  const seconds = Number(format.duration);
+  // Matroska writes `title`, others `TITLE`.
+  const title = Object.entries(format.tags ?? {}).find(([key]) => key.toLowerCase() === 'title');
+  return {
+    ...(title && title[1].trim() !== '' && { title: title[1].trim() }),
+    ...(seconds > 0 && { minutes: seconds / 60 }),
+  };
+}
+
+/** What a file says of itself, to tell which special it is; nothing when it cannot be read. */
+export type ClueReader = (path: string) => Promise<SpecialClues | undefined>;
+
+export const probeClues: ClueReader = async (path) => {
+  try {
+    return cluesFromFormat(
+      await run(['-show_entries', 'format=duration:format_tags=title', '--', path]),
+    );
+  } catch {
+    return undefined;
+  }
+};
 
 const HDR_NAMES: Readonly<Record<Hdr, string>> = {
   'dolby-vision': 'Dolby Vision',

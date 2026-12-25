@@ -8,6 +8,10 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Added
 
+- A special whose name gives no number (`Show.OAV.mkv`, `OVA`, `OAD`) is looked for among the specials of its series:
+  filed on its own when the title in the file, or the season its release names and its length, leave exactly one.
+- Arrivals asks for the season and the episode when a series is picked for a file whose name says none, instead
+  of "the target name cannot be built". `match` and `preview` take an `episode`.
 - A video far smaller than the others in its folder (under 5 % of the largest and under 256 MiB: a sample or a
   trailer with an ordinary name) is left out of a scan, an analysis and the CLI, and each one is told: a line in
   the System logs (`scan`) and a notice from `kinoshelf scan` and `process`. Loose files of an arrival folder
@@ -29,6 +33,8 @@ All notable changes to Kinoshelf are written here. The format follows
 
 ### Fixed
 
+- A file of unknown kind no longer starts on the first library of the list, whatever the work picked: the
+  destination follows the work (its anime library included), and an earlier refusal leaves the page.
 - A scan no longer fails with "TMDB sent a response Kinoshelf does not understand" when TMDB lists a cast or
   crew member with no name (a broken record on their side, as in an episode of Arcane): that person is left
   out and the rest of the answer is read.

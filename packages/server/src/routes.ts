@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import type { PlanItem } from '@kinoshelf/core';
+import type { EpisodeChoice, PlanItem } from '@kinoshelf/core';
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import { toCandidate, type CandidateBody } from './candidate-body.js';
@@ -19,6 +19,7 @@ import {
   candidateSchema,
   arrivalsSchema,
   entrySchema,
+  episodeChoiceSchema,
   matchStateSchema,
   errorSchema,
   executionSchema,
@@ -26,6 +27,7 @@ import {
   matchBodySchema,
   notificationTestSchema,
   paging,
+  pickableSeasonsSchema,
   previewSchema,
   sizeSchema,
   undoStateSchema,
@@ -219,6 +221,10 @@ function presentArrival(
     state: arrivalState(entry, states),
     kind,
     resolution: resolutionOf(entry.path),
+    // What the name says of the episode; a special read from its title and length can be corrected.
+    season: entry.parsed.season ?? null,
+    episodes: entry.parsed.episodes,
+    special: entry.parsed.special !== undefined,
     title: entry.parsed.title ?? null,
     year: entry.parsed.year ?? null,
     sourceId: job?.libraryId ?? null,
@@ -241,6 +247,18 @@ function presentArrival(
     presentEpisodes: presentEpisodes(entry),
   };
 }
+
+/** What a validation or its preview may add to the candidate, for this file only. */
+interface Picks {
+  libraryId?: string;
+  screenSize?: string;
+  episode?: EpisodeChoice;
+}
+
+const picksOf = ({ screenSize, episode }: Picks): Omit<Picks, 'libraryId'> => ({
+  ...(screenSize !== undefined && { screenSize }),
+  ...(episode !== undefined && { episode }),
+});
 
 /** A bare POST (no body, no content type) means "all defaults", not "invalid". */
 const emptyBodyByDefault = (
@@ -486,10 +504,30 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     (request) => service.search(request.query),
   );
 
-  api.post<{
-    Params: { id: string };
-    Body: CandidateBody & { libraryId?: string; screenSize?: string };
-  }>(
+  api.get<{ Params: { tmdbId: number } }>(
+    '/api/search/series/:tmdbId/episodes',
+    {
+      schema: {
+        summary: 'The episodes of a series, to pick one by hand',
+        description:
+          'By season, the specials (season 0) last. Empty when TMDB does not know the series.',
+        params: {
+          type: 'object',
+          required: ['tmdbId'],
+          properties: { tmdbId: { type: 'integer', minimum: 1 } },
+        },
+        response: {
+          200: pickableSeasonsSchema,
+          401: errorSchema,
+          409: errorSchema,
+          502: errorSchema,
+        },
+      },
+    },
+    (request) => service.episodesOf(request.params.tmdbId),
+  );
+
+  api.post<{ Params: { id: string }; Body: CandidateBody & Picks }>(
     '/api/entries/:id/match',
     {
       schema: {
@@ -504,7 +542,8 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
           'release is already being validated or a transfer holds one of its files. ' +
           "`libraryId` sends the file to that library (of the work's kind) rather than to the " +
           "default one, for this file only. `screenSize` (`2160p`…) names the file's quality " +
-          'when its name says none, and wins over what the name says; it is for this file only.',
+          'when its name says none, and wins over what the name says; it is for this file only. ' +
+          '`episode` says which episode of a series the file is, for a name that does not (an OAV).',
         params: idParams,
         body: {
           ...matchBodySchema,
@@ -512,6 +551,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
             ...matchBodySchema.properties,
             libraryId: { type: 'string' },
             screenSize: sizeSchema,
+            episode: episodeChoiceSchema,
           },
         },
         response: {
@@ -525,7 +565,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     async (request, reply) => {
       service.startMatch(request.params.id, toCandidate(request.body), {
         ...(request.body.libraryId !== undefined && { libraryId: request.body.libraryId }),
-        ...(request.body.screenSize !== undefined && { screenSize: request.body.screenSize }),
+        ...picksOf(request.body),
       });
       return reply.code(202).send({ id: request.params.id });
     },
@@ -556,10 +596,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
     },
   );
 
-  api.post<{
-    Params: { id: string };
-    Body: CandidateBody & { libraryId?: string; screenSize?: string };
-  }>(
+  api.post<{ Params: { id: string }; Body: CandidateBody & Picks }>(
     '/api/entries/:id/preview',
     {
       schema: {
@@ -575,6 +612,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
             ...matchBodySchema.properties,
             libraryId: { type: 'string' },
             screenSize: sizeSchema,
+            episode: episodeChoiceSchema,
           },
         },
         response: { 200: previewSchema, 401: errorSchema, 404: errorSchema, 409: errorSchema },
@@ -586,7 +624,7 @@ export function registerRoutes(api: FastifyInstance, ctx: RouteContext): void {
         request.params.id,
         candidate,
         request.body.libraryId,
-        request.body.screenSize,
+        picksOf(request.body),
       );
       const plan = presentPlan(item);
       return {

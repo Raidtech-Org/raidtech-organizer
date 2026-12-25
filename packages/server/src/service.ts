@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstat } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative } from 'node:path';
 import {
+  asEpisode,
   buildProfile,
   clearRelease,
   isAnime,
@@ -17,6 +18,8 @@ import {
   selectItems,
   type Candidate,
   classifyItem,
+  type EpisodeChoice,
+  type EpisodeInfo,
   type ErrorInfo,
   type ExternalId,
   type ImageFetcher,
@@ -201,7 +204,7 @@ export class Service {
   startMatch(
     entryId: string,
     candidate: Candidate,
-    options: { libraryId?: string; screenSize?: string } = {},
+    options: { libraryId?: string; screenSize?: string; episode?: EpisodeChoice } = {},
   ): void {
     const entry = this.pendingEntry(entryId);
     const asked = options.libraryId;
@@ -211,7 +214,7 @@ export class Service {
     this.requireFree(mates);
     const lock = this.lockOf(entry);
     this.deps.matches.begin(entry.id, lock, 1 + mates.length);
-    void this.runMatch(entry, mates, candidate, libraryId, asked, options.screenSize)
+    void this.runMatch(entry, mates, candidate, libraryId, asked, options)
       .then((followers) => {
         this.deps.matches.finish(entry.id, lock, followers);
       })
@@ -224,7 +227,7 @@ export class Service {
    * Plans the file and its release mates, one plan for all of them like an analysis does (so two
    * versions of one episode in the release take a label together). A mate that cannot follow (the
    * provider is down for it, say) stays as it was and can be settled on its own; the file itself
-   * failing fails the match. A size picked by hand is this file's: its mates have their own.
+   * failing fails the match. A size or an episode picked by hand is this file's: its mates have their own.
    */
   private async runMatch(
     entry: Entry,
@@ -232,10 +235,10 @@ export class Service {
     candidate: Candidate,
     libraryId: string | null,
     asked: string | undefined,
-    screenSize: string | undefined,
+    picked: { screenSize?: string; episode?: EpisodeChoice },
   ): Promise<string[]> {
-    const main =
-      screenSize === undefined ? entry : { ...entry, parsed: { ...entry.parsed, screenSize } };
+    const main = withPicks(entry, candidate, picked);
+    const episode = candidate.kind === 'series' ? picked.episode : undefined;
     // Nobody said where: an anime goes to its folder's anime library, its release with it.
     const anime =
       libraryId === null && asked === undefined
@@ -272,10 +275,14 @@ export class Service {
             item,
             { candidate, score: 100 },
             { libraryId: id },
+            // The size stays the plan's; the episode is what the file is, for whatever reads it next.
+            file === main && episode ? asEpisode(entry.parsed, episode) : undefined,
           );
           this.deps.snapshot.matched(this.require(file.id), candidate);
           // The next scans take this choice instead of weighing the name again.
-          new ManualMatches(this.deps.database).remember(pathsOf(file.path, item), candidate);
+          new ManualMatches(this.deps.database).remember(pathsOf(file.path, item), candidate, {
+            episode: file === main ? episode : undefined,
+          });
           await this.markDuplicate(file, candidate.id, { validated: true });
           if (file.id !== entry.id && classification !== 'conflict') {
             followers.push(file.id);
@@ -425,6 +432,16 @@ export class Service {
     return { details, seasons: seasons.filter((season) => season !== null) };
   }
 
+  /** The episodes a file may be picked as, by season, the specials last. */
+  async episodesOf(
+    tmdbId: number,
+  ): Promise<{ season: number; episodes: readonly EpisodeInfo[] }[]> {
+    const found = await this.seasons(tmdbId);
+    return [...(found?.seasons ?? [])]
+      .filter(({ episodes }) => episodes.length > 0)
+      .sort((a, b) => (a.season || Infinity) - (b.season || Infinity));
+  }
+
   /** The images the provider offers for a work, in the configured language. */
   async listImages(kind: 'movie' | 'series', tmdbId: number): Promise<WorkImages | null> {
     const provider = this.provider();
@@ -523,14 +540,17 @@ export class Service {
     entryId: string,
     candidate: Candidate,
     libraryId?: string,
-    screenSize?: string,
+    picked: { screenSize?: string; episode?: EpisodeChoice } = {},
   ): Promise<PlanItem> {
-    const found = this.pendingEntry(entryId);
-    const entry =
-      screenSize === undefined ? found : { ...found, parsed: { ...found.parsed, screenSize } };
+    const entry = withPicks(this.pendingEntry(entryId), candidate, picked);
+    const chosen = this.chosenLibrary(entry, candidate, libraryId);
     return this.planWith(entry, candidate, {
       lenient: true,
-      libraryId: this.chosenLibrary(entry, candidate, libraryId),
+      // Nobody said where: the same anime library a validation would send it to.
+      libraryId:
+        chosen ??
+        (libraryId === undefined ? (await this.animeDestination(entry, candidate))?.id : null) ??
+        null,
     });
   }
 
@@ -1596,6 +1616,17 @@ export class Service {
 }
 
 const parser = new GuessitParser();
+
+/** The file as it reads with what was picked by hand; an episode says nothing of a movie. */
+function withPicks(
+  entry: Entry,
+  candidate: Candidate,
+  { screenSize, episode }: { screenSize?: string; episode?: EpisodeChoice },
+): Entry {
+  const parsed =
+    episode && candidate.kind === 'series' ? asEpisode(entry.parsed, episode) : entry.parsed;
+  return { ...entry, parsed: { ...parsed, ...(screenSize !== undefined && { screenSize }) } };
+}
 
 /**
  * A file analyzed before names carried their quality has no size or source in what was stored:

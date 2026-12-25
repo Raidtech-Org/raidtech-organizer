@@ -9120,6 +9120,11 @@ export interface paths {
                                     id: string;
                                     name: string;
                                 }[];
+                                /** @description 0 is the specials. */
+                                season: number | null;
+                                episodes: number[];
+                                /** @description The name says a special (OAV, OVA, OAD) and not which one. */
+                                special: boolean;
                                 reason: string | null;
                                 candidates: {
                                     /** @enum {string} */
@@ -9278,6 +9283,11 @@ export interface paths {
                                 id: string;
                                 name: string;
                             }[];
+                            /** @description 0 is the specials. */
+                            season: number | null;
+                            episodes: number[];
+                            /** @description The name says a special (OAV, OVA, OAD) and not which one. */
+                            special: boolean;
                             reason: string | null;
                             candidates: {
                                 /** @enum {string} */
@@ -9496,6 +9506,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/series/{tmdbId}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The episodes of a series, to pick one by hand
+         * @description By season, the specials (season 0) last. Empty when TMDB does not know the series.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tmdbId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description 0 is the specials. */
+                            season: number;
+                            episodes: {
+                                episode: number;
+                                title?: string;
+                                airDate?: string;
+                                /** @description Minutes. */
+                                runtime?: number;
+                            }[];
+                        }[];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                params?: {
+                                    [key: string]: string | number;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entries/{id}/match": {
         parameters: {
             query?: never;
@@ -9633,7 +9742,7 @@ export interface paths {
         put?: never;
         /**
          * Validate a match
-         * @description Starts planning the file with a candidate returned by `GET /api/search`; it overrides the score. The answer is 202 at once: the work takes as long as the release is long, and `GET /api/entries/{id}/match` tells where it is and how it ended (the file `to-rename`, or in `conflict` if its target cannot be used). For a series, the other episodes of the same release follow the choice (the ones of the same `cluster`) and are planned together; `followers` lists them. 409 when the release is already being validated or a transfer holds one of its files. `libraryId` sends the file to that library (of the work's kind) rather than to the default one, for this file only. `screenSize` (`2160p`…) names the file's quality when its name says none, and wins over what the name says; it is for this file only.
+         * @description Starts planning the file with a candidate returned by `GET /api/search`; it overrides the score. The answer is 202 at once: the work takes as long as the release is long, and `GET /api/entries/{id}/match` tells where it is and how it ended (the file `to-rename`, or in `conflict` if its target cannot be used). For a series, the other episodes of the same release follow the choice (the ones of the same `cluster`) and are planned together; `followers` lists them. 409 when the release is already being validated or a transfer holds one of its files. `libraryId` sends the file to that library (of the work's kind) rather than to the default one, for this file only. `screenSize` (`2160p`…) names the file's quality when its name says none, and wins over what the name says; it is for this file only. `episode` says which episode of a series the file is, for a name that does not (an OAV).
          */
         post: {
             parameters: {
@@ -9664,6 +9773,11 @@ export interface paths {
                         countries?: string[];
                         libraryId?: string;
                         screenSize?: string;
+                        episode?: {
+                            /** @description 0 is the specials. */
+                            season: number;
+                            episode: number;
+                        };
                     };
                 };
             };
@@ -9777,6 +9891,11 @@ export interface paths {
                         countries?: string[];
                         libraryId?: string;
                         screenSize?: string;
+                        episode?: {
+                            /** @description 0 is the specials. */
+                            season: number;
+                            episode: number;
+                        };
                     };
                 };
             };

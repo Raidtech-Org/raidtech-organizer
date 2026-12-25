@@ -613,10 +613,17 @@ export class EntryStore {
     chosen?: Pick<ScoredCandidate, 'candidate' | 'score'>,
     /** The library the file is bound for, written in the same transaction. */
     destination?: { libraryId: string | null },
+    /** How the file reads now, when its episode was picked by hand. */
+    parsed?: ParsedMedia,
   ): void {
     this.database.transaction(() => {
       if (destination) {
         this.setDestination(id, destination.libraryId);
+      }
+      if (parsed) {
+        this.database
+          .prepare('UPDATE job_entries SET parsed = ? WHERE id = ?')
+          .run(JSON.stringify(parsed), id);
       }
       this.database
         .prepare(
@@ -639,8 +646,8 @@ export class EntryStore {
             ...compact(chosen, { kind: 'unknown', episodes: [], path: '' }),
             ...(kept && {
               score: kept.score,
-              ...(kept.episodeUnknown && { episodeUnknown: true }),
-              ...(kept.seasonUnknown && { seasonUnknown: true }),
+              ...(kept.episodeUnknown && !parsed && { episodeUnknown: true }),
+              ...(kept.seasonUnknown && !parsed && { seasonUnknown: true }),
               ...(kept.limits && { limits: kept.limits }),
             }),
           },

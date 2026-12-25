@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../src/lib/api.js';
 import { en, fr } from '@kinoshelf/i18n';
 import {
+  asksEpisode,
+  AUTOMATIC_LIBRARY,
+  foundEpisode,
+  hasNoLibrary,
   STATUS_LABEL,
   defaultLibrary,
   detectPresent,
@@ -40,6 +44,9 @@ const arrival = (over: Partial<Arrival> = {}): Arrival => ({
   destinationOptions: [{ id: 'films', name: 'Films' }],
   reason: null,
   candidates: [],
+  season: null,
+  episodes: [],
+  special: false,
   unknownEpisodes: [],
   limits: [],
   conflicts: [],
@@ -71,6 +78,39 @@ describe('libraryLinkOf', () => {
     expect(libraryLinkOf({ ...duplicate, tmdbId: 77, season: 2 }, 'series')).toBe(
       '/libraries/films?open=77&seasons=77:2',
     );
+  });
+});
+
+describe('picking the episode of a file whose name does not say it', () => {
+  const show: Candidate = {
+    kind: 'series',
+    id: { provider: 'tmdb', id: 69291 },
+    title: 'Zorp',
+    originalTitle: 'Zorp',
+  };
+  const film: Candidate = { ...show, kind: 'movie' };
+
+  it('asks for it only when a series is picked and the name leaves it open', () => {
+    expect(asksEpisode(arrival({ kind: null }), show)).toBe(true);
+    expect(asksEpisode(arrival({ kind: null }), film)).toBe(false);
+    expect(asksEpisode(arrival({ kind: null }), undefined)).toBe(false);
+    expect(asksEpisode(arrival({ kind: 'series' }), show)).toBe(false);
+    // One found for an OAV may still be corrected.
+    expect(asksEpisode(arrival({ kind: 'series', special: true }), show)).toBe(true);
+  });
+
+  it('starts on the special found, for its own series only', () => {
+    const found = arrival({ season: 0, episodes: [30], candidates: [show] });
+    expect(foundEpisode(found, show)).toEqual({ season: 0, episode: 30 });
+    expect(foundEpisode(found, { ...show, id: { provider: 'tmdb', id: 1 } })).toBeUndefined();
+    expect(foundEpisode(arrival({ candidates: [show] }), show)).toBeUndefined();
+  });
+
+  it('sends no library while nobody picked one', () => {
+    const open = arrival({ kind: null, destination: { libraryId: null }, sourceId: 'dl' });
+    expect(hasNoLibrary(open)).toBe(true);
+    expect(pickedLibrary(open, AUTOMATIC_LIBRARY)).toBeUndefined();
+    expect(pickedLibrary(open, 'films')).toBe('films');
   });
 });
 

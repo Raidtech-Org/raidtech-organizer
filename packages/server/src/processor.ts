@@ -24,9 +24,11 @@ import { ManualMatches, pathsOf, sameWork } from './manual-matches.js';
 import { IgnoredFiles } from './ignored-files.js';
 import type { Job, ProcessedJob } from './jobs.js';
 import {
+  probeClues,
   probePictureSize,
   probeTraits,
   storedTraitReader,
+  type ClueReader,
   type SizeReader,
   type TraitReader,
 } from './probe.js';
@@ -44,6 +46,8 @@ export interface ProcessorDeps {
   readonly sizeReader?: SizeReader;
   /** Replaces `ffprobe` for a name that uses the codecs or the HDR of the file, for tests. */
   readonly traitReader?: TraitReader;
+  /** Replaces `ffprobe` for the title and length of a special whose name gives no number, for tests. */
+  readonly clueReader?: ClueReader;
   /** Told where each analysis is; none for the CLI and the tests that do not look. */
   readonly progress?: ProgressTracker;
   /** Told of a folder a scan had to leave out because it could not be read. */
@@ -195,6 +199,8 @@ async function process(
     },
     ...(job.candidate && { forced: job.candidate }),
     remembered: (path) => manual.recall(path),
+    rememberedEpisode: (path) => manual.recallEpisode(path),
+    cluesOf: deps.clueReader ?? probeClues,
     ...(settings.threshold !== undefined && { matching: { threshold: settings.threshold } }),
     ...withSizeReader(deps),
     ...withTraitReader(deps, job.libraryId),

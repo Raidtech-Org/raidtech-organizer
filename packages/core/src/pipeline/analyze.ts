@@ -2,6 +2,7 @@ import { throwIfCancelled } from '../errors.js';
 import { Matcher } from '../matching/matcher.js';
 import { candidateKey } from '../matching/score.js';
 import type { MatchingConfig } from '../matching/config.js';
+import { pickSpecial, type SpecialClues } from '../matching/special.js';
 import { createPlan, type PlanInput, type PlannerOptions } from '../planning/planner.js';
 import type { CollectionOverride } from '../collections.js';
 import type { CollectionInfo } from '../types/details.js';
@@ -11,10 +12,10 @@ import type { TransferMode } from '../types/operation.js';
 import type { Parser } from '../types/parser.js';
 import type { DestinationRoots, Plan, PlanItem } from '../types/plan.js';
 import type { Profile } from '../types/profile.js';
-import type { Candidate, MetadataProvider } from '../types/provider.js';
+import type { Candidate, MetadataProvider, SeasonInfo } from '../types/provider.js';
 import type { DiscoveredFile } from './discover.js';
 import { MetadataLoader } from './metadata.js';
-import { clusterRelease, isTitledEpisode } from './release.js';
+import { clusterRelease, isTitledEpisode, sameSeries } from './release.js';
 
 /**
  * - `compliant`: already where the profile wants it.
@@ -76,6 +77,13 @@ export interface AnalyzeOptions {
    * scan. A unit whose every file was validated for one work skips the search; `forced` still wins.
    */
   readonly remembered?: (path: string) => Candidate | undefined;
+  /** The episode a human chose for the file at this path: it wins over what the name says. */
+  readonly rememberedEpisode?: (path: string) => EpisodeChoice | undefined;
+  /**
+   * Reads what a file says of itself (its title, its length), asked only for a special whose name
+   * gives no number. Without it such a file waits for a human.
+   */
+  readonly cluesOf?: (path: string) => Promise<SpecialClues | undefined>;
   readonly sidecarExtensions?: readonly string[];
   /**
    * What the owner decided about the collection of a matched movie, if anything. Read when the
@@ -175,6 +183,26 @@ function matchingUnits(
   return { units, clusterOf };
 }
 
+/** A season and episode chosen by hand. */
+export interface EpisodeChoice {
+  readonly season: number;
+  readonly episode: number;
+}
+
+/** The reading of a file whose episode was chosen, by a human or among the specials. */
+export const asEpisode = (parsed: ParsedMedia, { season, episode }: EpisodeChoice): ParsedMedia => {
+  // What was read as the title of an episode, or as a film's volume, belongs to the former reading.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { episodeTitle: _title, volume: _volume, ...rest } = parsed;
+  return {
+    ...rest,
+    kind: 'episode',
+    season,
+    episodes: [episode],
+    ...(parsed.special && { title: parsed.special.title }),
+  };
+};
+
 /** A series is chosen for episodes, a movie for movies. */
 const fits = (candidate: Candidate, parsed: ParsedMedia): boolean =>
   parsed.kind === (candidate.kind === 'series' ? 'episode' : 'movie');
@@ -222,6 +250,99 @@ const chosen = (candidate: Candidate): MatchOutcome => ({
 });
 
 /**
+ * The specials whose name gives no number (`Show.OAV.mkv`), once everything else is matched: the
+ * series is the one of the release's episodes when they share a title, else the likeliest of a
+ * search, and the episode the one `pickSpecial` is sure of. A file it is not sure of, or one its
+ * name already settled (a special TMDB lists as a movie), stays as it was matched.
+ */
+async function matchSpecials(
+  files: readonly DiscoveredFile[],
+  parsedFiles: ParsedMedia[],
+  outcomes: MatchOutcome[],
+  clusterOf: Map<number, number>,
+  matcher: Matcher,
+  options: AnalyzeOptions,
+): Promise<void> {
+  const { cluesOf, forced, provider } = options;
+  if (cluesOf === undefined) {
+    return;
+  }
+  const language = options.matching?.language;
+  for (const [index, file] of files.entries()) {
+    const read = parsedFiles[index] as ParsedMedia;
+    const { special } = read;
+    if (special === undefined || read.kind === 'episode' || outcomes[index]?.status === 'matched') {
+      continue;
+    }
+    throwIfCancelled(options.signal);
+    // Alone, `Show.OAV.mkv` reads as a movie and only movies were searched, with none convincing:
+    // its series is offered too.
+    const parsed: ParsedMedia = { ...read, kind: 'unknown', title: special.title };
+    if (read.kind === 'movie') {
+      const open = await matcher.match(parsed);
+      if (open.status === 'ambiguous') {
+        parsedFiles[index] = parsed;
+        outcomes[index] = open;
+      }
+    }
+    const mate = files.findIndex((other, at) => {
+      const reading = parsedFiles[at] as ParsedMedia;
+      return (
+        other.release === file.release &&
+        outcomes[at]?.status === 'matched' &&
+        isTitledEpisode(reading) &&
+        sameSeries(reading, { ...parsed, title: special.title })
+      );
+    });
+    const mateOutcome = outcomes[mate];
+    const settled =
+      forced?.kind === 'series'
+        ? forced
+        : mateOutcome?.status === 'matched'
+          ? mateOutcome.best.candidate
+          : undefined;
+    const series = settled ?? (await matcher.likeliestSeries(special.title));
+    if (series?.kind !== 'series') {
+      continue;
+    }
+    const seasonOf = (season: number): Promise<SeasonInfo | null> =>
+      provider.getSeason(series.id, season, language);
+    const specials = await seasonOf(0);
+    const clues = specials ? await cluesOf(file.path) : undefined;
+    if (!specials || !clues) {
+      continue;
+    }
+    const [season, next] =
+      special.season === undefined
+        ? [null, null]
+        : await Promise.all([seasonOf(special.season), seasonOf(special.season + 1)]);
+    const episode = pickSpecial(specials.episodes, clues, special, { season, next });
+    if (!episode) {
+      continue;
+    }
+    const reading = asEpisode(parsed, { season: 0, episode: episode.episode });
+    const outcome = settled ? chosen(settled) : await matcher.match(reading);
+    // Under the threshold the file waits for a human, with the episode already found. Only when that
+    // series leads: the episode was found in its list, not in another's.
+    const lead =
+      outcome.status === 'matched'
+        ? outcome.best
+        : outcome.status === 'ambiguous'
+          ? outcome.candidates[0]
+          : undefined;
+    if (lead && candidateKey(lead.candidate) === candidateKey(series)) {
+      parsedFiles[index] = reading;
+      outcomes[index] = outcome;
+      const mates = files.flatMap((other, at) =>
+        at !== index && other.release === file.release ? (clusterOf.get(at) ?? []) : [],
+      );
+      const joins = mate === -1 ? undefined : clusterOf.get(mate);
+      clusterOf.set(index, joins ?? (mates.length === 0 ? 0 : Math.max(...mates) + 1));
+    }
+  }
+}
+
+/**
  * parse → match → plan, for a set of files. Reads the disk and the provider, writes nothing.
  * Provider failures (bad key, network) abort the analysis; what was fetched stays cached by
  * the provider, so a retry resumes cheaply.
@@ -248,7 +369,9 @@ export async function analyze(
   let sliceStart = performance.now();
   for (const file of files) {
     throwIfCancelled(options.signal);
-    parsedFiles.push({ ...options.parser.parse(file.parserPath), path: file.path });
+    const parsed = { ...options.parser.parse(file.parserPath), path: file.path };
+    const picked = options.rememberedEpisode?.(file.path);
+    parsedFiles.push(picked ? asEpisode(parsed, picked) : parsed);
     options.onParsing?.(parsedFiles.length, files.length);
     if (performance.now() - sliceStart > PARSE_SLICE_MS) {
       await yieldToEventLoop();
@@ -287,6 +410,7 @@ export async function analyze(
     },
     options.signal,
   );
+  await matchSpecials(files, parsedFiles, outcomes, clusterOf, matcher, options);
   const matched = files.map((file, index) => ({
     file,
     cluster: clusterOf.get(index) ?? 0,

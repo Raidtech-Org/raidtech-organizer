@@ -1,11 +1,16 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { api, ApiError } from '../lib/api.js';
   import { messageOf } from '../lib/errors.js';
   import { onTopics } from '../lib/events.svelte.js';
   import { validations } from '../lib/validations.svelte.js';
   import { t } from '../lib/i18n.svelte.js';
   import {
+    asksEpisode,
+    AUTOMATIC_LIBRARY,
     defaultLibrary,
+    foundEpisode,
+    hasNoLibrary,
     folderOf,
     libraryLinkOf,
     pickedLibrary,
@@ -20,6 +25,8 @@
     type Arrival,
     type Candidate,
     type ConflictBody,
+    type EpisodeChoice,
+    type PickableSeason,
     type Preview,
     type Settled,
   } from '../lib/arrivals.js';
@@ -64,7 +71,9 @@
   let kind = $state<'' | 'movie' | 'series'>('');
   let busy = $state(false);
   /* svelte-ignore state_referenced_locally */
-  let library = $state(defaultLibrary(entry));
+  const automatic = entry.kind === null && hasNoLibrary(entry);
+  /* svelte-ignore state_referenced_locally */
+  let library = $state(automatic ? AUTOMATIC_LIBRARY : defaultLibrary(entry));
   /** `''`: automatic, from the name and then from the file. */
   let screenSize = $state('');
   let failure = $state<unknown>(undefined);
@@ -118,6 +127,77 @@
   const chosenLibrary = $derived(pickedLibrary(entry, library));
   const chosenSize = $derived(screenSize === '' ? undefined : screenSize);
   const conflicts = $derived(preview?.conflicts ?? []);
+
+  /** The series whose episode is asked for: `undefined` when the name says it, or for a movie. */
+  const episodeOf = $derived(
+    asksEpisode(entry, selected) && entry.state !== 'present' ? selected?.id.id : undefined,
+  );
+  let seasons = $state<readonly PickableSeason[] | undefined>(undefined);
+  let season = $state('');
+  let episode = $state('');
+  const seasonEpisodes = $derived(
+    seasons?.find((group) => String(group.season) === season)?.episodes ?? [],
+  );
+  const chosenEpisode = $derived<EpisodeChoice | undefined>(
+    episodeOf === undefined || season === '' || episode === ''
+      ? undefined
+      : { season: Number(season), episode: Number(episode) },
+  );
+  /** The one the analysis found is no new choice. */
+  const sameEpisode = $derived.by(() => {
+    const found = foundEpisode(entry, selected);
+    return (
+      episodeOf === undefined ||
+      (found !== undefined &&
+        found.season === chosenEpisode?.season &&
+        found.episode === chosenEpisode.episode)
+    );
+  });
+
+  const episodeLabel = (one: PickableSeason['episodes'][number]): string =>
+    [
+      `${String(one.episode)}.`,
+      one.title,
+      one.runtime === undefined
+        ? undefined
+        : t('web.queue.episode.minutes', { minutes: one.runtime }),
+      one.airDate?.slice(0, 4),
+    ]
+      .filter((part) => part !== undefined)
+      .join(' · ')
+      .replace('. ·', '.');
+
+  // The episodes of the series picked. An answer that comes after another choice is stale.
+  let listing = 0;
+  $effect(() => {
+    const series = episodeOf;
+    const ticket = ++listing;
+    const found = untrack(() => foundEpisode(entry, selected));
+    seasons = undefined;
+    // A name that says a special is one: its season is the likeliest place to look.
+    season = found ? String(found.season) : entry.special ? '0' : '';
+    episode = found ? String(found.episode) : '';
+    if (series === undefined) {
+      return;
+    }
+    api
+      .get<PickableSeason[]>(`/api/search/series/${String(series)}/episodes`)
+      .then((answer) => {
+        if (ticket !== listing) {
+          return;
+        }
+        seasons = answer;
+        if (!answer.some((group) => String(group.season) === season)) {
+          season = '';
+          episode = '';
+        }
+      })
+      .catch((error: unknown) => {
+        if (ticket === listing) {
+          failure = error;
+        }
+      });
+  });
   /**
    * A file matched with confidence goes as planned, unless another candidate, library or size is
    * picked: that is a new choice, which "Validate" matches again.
@@ -125,7 +205,8 @@
   const asPlanned = $derived(
     goesAsPlanned(status === 'ready', selected, entry.candidates[0]) &&
       chosenLibrary === undefined &&
-      chosenSize === undefined,
+      chosenSize === undefined &&
+      sameEpisode,
   );
   const canValidate = $derived(
     selected !== undefined &&
@@ -133,6 +214,7 @@
       !previewing &&
       preview !== undefined &&
       library !== '' &&
+      (episodeOf === undefined || chosenEpisode !== undefined) &&
       conflicts.length === 0,
   );
 
@@ -157,10 +239,14 @@
     const candidate = selected;
     const destination = chosenLibrary;
     const size = chosenSize;
+    const asked = episodeOf !== undefined;
+    const picked = chosenEpisode;
     const ticket = ++latest;
     preview = undefined;
     refused = [];
-    if (!candidate) {
+    // What an earlier choice failed on says nothing of this one.
+    failure = undefined;
+    if (!candidate || (asked && !picked)) {
       previewing = false;
       return;
     }
@@ -170,6 +256,7 @@
         ...toMatchBody(candidate),
         ...(destination !== undefined && { libraryId: destination }),
         ...(size !== undefined && { screenSize: size }),
+        ...(picked !== undefined && { episode: picked }),
       })
       .then((answer) => {
         if (ticket === latest) {
@@ -240,6 +327,7 @@
           candidate: selected,
           libraryId: chosenLibrary,
           screenSize: chosenSize,
+          episode: chosenEpisode,
         },
         api.post,
         {
@@ -523,10 +611,61 @@
       {/if}
     </section>
 
+    {#if episodeOf !== undefined}
+      <section aria-labelledby="episode-title">
+        <h3 id="episode-title">{t('web.queue.episode')}</h3>
+        {#if seasons === undefined}
+          <p class="muted">{t('web.queue.episode.loading')}</p>
+        {:else if seasons.length === 0}
+          <p class="muted">{t('web.queue.episode.none')}</p>
+        {:else}
+          <div class="episode">
+            <div class="field">
+              <label for="arrival-season">{t('web.queue.episode.season')}</label>
+              <select
+                id="arrival-season"
+                class="input"
+                bind:value={season}
+                onchange={() => {
+                  episode = '';
+                }}
+              >
+                <option value="" disabled>{t('web.queue.episode.pick')}</option>
+                {#each seasons as group (group.season)}
+                  <option value={String(group.season)}>
+                    {group.season === 0
+                      ? t('web.library.season.specials')
+                      : t('web.library.season', { season: group.season })}
+                  </option>
+                {/each}
+              </select>
+            </div>
+            <div class="field grow">
+              <label for="arrival-episode">{t('web.queue.episode.episode')}</label>
+              <select
+                id="arrival-episode"
+                class="input"
+                disabled={season === ''}
+                bind:value={episode}
+              >
+                <option value="" disabled>{t('web.queue.episode.pick')}</option>
+                {#each seasonEpisodes as one (one.episode)}
+                  <option value={String(one.episode)}>{episodeLabel(one)}</option>
+                {/each}
+              </select>
+            </div>
+          </div>
+          <p class="muted hint">{t('web.queue.episode.hint')}</p>
+        {/if}
+      </section>
+    {/if}
+
     <section aria-labelledby="destination-title" aria-live="polite">
       <h3 id="destination-title">{t('web.queue.destination')}</h3>
       {#if !selected}
         <p class="muted">{t('web.queue.destination.pick')}</p>
+      {:else if episodeOf !== undefined && chosenEpisode === undefined}
+        <p class="muted">{t('web.queue.destination.pick-episode')}</p>
       {:else if previewing}
         <p class="muted">{t('web.queue.destination.loading')}</p>
       {:else if preview}
@@ -570,6 +709,9 @@
         aria-labelledby="library-title"
         bind:value={library}
       >
+        {#if automatic}
+          <option value={AUTOMATIC_LIBRARY}>{t('web.queue.size.auto')}</option>
+        {/if}
         {#each entry.destinationOptions as option (option.id)}
           <option value={option.id}>{option.name}</option>
         {/each}
@@ -733,7 +875,18 @@
     gap: 12px;
   }
 
+  .episode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .episode select {
+    width: 100%;
+  }
+
   .grow {
+    min-width: 0;
     flex: 1 1 200px;
   }
 

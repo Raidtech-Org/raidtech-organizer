@@ -1483,6 +1483,16 @@ export const en = {
   'web.queue.search.searching': 'Searching…',
   'web.queue.search.none': 'Nothing found for this search.',
   'web.queue.search.results': 'Search results',
+  'web.queue.episode': 'Episode',
+  'web.queue.episode.season': 'Season',
+  'web.queue.episode.episode': 'Episode',
+  'web.queue.episode.pick': 'Choose…',
+  'web.queue.episode.minutes': '{minutes} min',
+  'web.queue.episode.loading': 'Reading the episodes on TMDB…',
+  'web.queue.episode.none': 'TMDB lists no episode for this series.',
+  'web.queue.episode.hint':
+    'The file name does not say which episode this is. OVAs are listed under Specials.',
+  'web.queue.destination.pick-episode': 'Choose an episode to see where the file would go.',
   'web.queue.size': 'Picture size',
   'web.queue.size.auto': 'Automatic',
   'web.queue.size.hint':

@@ -45,6 +45,34 @@ const numbers = (value: unknown): readonly number[] =>
 // An explicit marker that a number is a season/episode: `S02E05`, `2x05`, `Season 2`, `Épisode 5`.
 const EPISODE_MARKER =
   /s\d+\s*[-.]?\s*e\d+|\b\d{1,2}x\d{2,3}\b|saison|season|[ée]pisode|\bep?\s?\d/i;
+// `OAV`, `OVA2`, `OAD.01`, in capitals and after the title: `ova` may be a word of one. The digits
+// are those of a number, not of a picture size (`OAV.1080p`).
+const SPECIAL =
+  /(?<=\S[\s._()[\]-]+)(?:OAV|OVA|OAD)s?(?![A-Za-z])(?:[\s._-]*(\d{1,2})(?![\dA-Za-z]))?/;
+/** `S02E05`, `2x05`: the name already says which episode, whatever else it calls it. */
+const NUMBERED = /s\d+\s*[-.]?\s*e\d+|\b\d{1,2}x\d{2,3}\b/i;
+
+/** See `ParsedMedia.special`. */
+function specialOf(
+  base: string,
+  title: string | undefined,
+  season: number | undefined,
+): ParsedMedia['special'] {
+  const label = SPECIAL.exec(base);
+  if (label === null || title === undefined || NUMBERED.test(base)) {
+    return undefined;
+  }
+  const show = title.replace(/[\s-]+(?:OAV|OVA|OAD)s?$/i, '').trim();
+  const number = label[1] === undefined ? undefined : Number(label[1]);
+  return show === ''
+    ? undefined
+    : {
+        title: show,
+        ...(season !== undefined && season > 0 && season < 1900 && { season }),
+        ...(number !== undefined && { number }),
+      };
+}
+
 /**
  * `A B-C D`: a dash glued to both sides, with at least two words each. `Spider-Man` and
  * `X-Men Days Of Future Past` have a word on one side, and are one title.
@@ -227,6 +255,7 @@ export class GuessitParser implements Parser {
     // guessit calls it a volume (`Vol.2`) or a part (`Part.2`); a title names it either way.
     const volume = count(guess.volume) ?? count(guess.part);
     const otherTitles = title === undefined ? [] : otherTitlesOf(title);
+    const special = specialOf(base, title, season);
     let kind: ParsedKind = 'unknown';
     if (title !== undefined && !numbersAreAmbiguous) {
       if (guess.type === 'movie') {
@@ -247,6 +276,7 @@ export class GuessitParser implements Parser {
       ...(kind === 'movie' && volume !== undefined && { volume }),
       ...(kind === 'episode' && season !== undefined && { season }),
       ...(kind === 'episode' && episodeTitle !== undefined && { episodeTitle }),
+      ...(special !== undefined && { special }),
       ...(extension && { extension }),
       ...(knownIds.length > 0 && { knownIds }),
       ...(imdbIds.length > 0 && { imdbIds }),

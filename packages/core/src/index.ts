@@ -98,13 +98,16 @@ export {
   type LoadedMetadata,
   type MetadataLoaderOptions,
 } from './pipeline/metadata.js';
+export type { SpecialClues } from './matching/special.js';
 export {
   analyze,
+  asEpisode,
   classifyItem,
   type Analysis,
   type AnalysisEntry,
   type AnalyzeOptions,
   type Classification,
+  type EpisodeChoice,
 } from './pipeline/analyze.js';
 export { clusterRelease, isTitledEpisode, voteRelease } from './pipeline/release.js';
 export {

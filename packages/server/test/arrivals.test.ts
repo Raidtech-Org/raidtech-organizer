@@ -283,7 +283,12 @@ describe('a release of many files', () => {
        VALUES (?, 'j', ?, 'ambiguous', ?, '{"reason":"ambiguous","candidates":[]}', '/d/Show', 0)`,
     );
     for (let episode = 1; episode <= 60; episode++) {
-      const parsed = JSON.stringify({ kind: 'episode', title: 'Show', season: 1, episode });
+      const parsed = JSON.stringify({
+        kind: 'episode',
+        title: 'Show',
+        season: 1,
+        episodes: [episode],
+      });
       insert.run(`e${String(episode)}`, `/d/Show/e${String(episode)}.mkv`, parsed);
     }
     const reads = vi.spyOn(EntryStore.prototype, 'releaseGroup');

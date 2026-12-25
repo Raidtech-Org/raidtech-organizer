@@ -36,6 +36,11 @@ export interface Arrival {
   /** The files of its group TMDB has no season and episode for (sorted by name). */
   /** What keeps its best candidate from a full score (`code` is a `ScoreLimit`). */
   readonly limits: readonly { readonly code: string; readonly value: string | null }[];
+  /** What its name reads as: `null` and empty for a movie or a file that says no episode. */
+  readonly season: number | null;
+  readonly episodes: readonly number[];
+  /** The name says a special (`OAV`) and not which one: one found for it may be corrected. */
+  readonly special: boolean;
   readonly unknownEpisodes: readonly {
     readonly file: string;
     readonly season: number | null;
@@ -146,6 +151,13 @@ function ownLibrary(arrival: LibraryChoice): string | undefined {
     : undefined;
 }
 
+/** The library the server finds for the work picked: the only default of a file of unknown kind. */
+export const AUTOMATIC_LIBRARY = 'automatic:';
+
+/** Whether no library is the file's own or its kind's, so none may be put forward before a choice. */
+export const hasNoLibrary = (arrival: LibraryChoice): boolean =>
+  arrival.destination.libraryId === null && ownLibrary(arrival) === undefined;
+
 /** The library the menu starts on: where the file goes by default, its own for a library's file. */
 export function defaultLibrary(arrival: LibraryChoice): string {
   return (
@@ -158,6 +170,9 @@ export function defaultLibrary(arrival: LibraryChoice): string {
  * knows (a library's file staying in its own library is organized in place).
  */
 export function pickedLibrary(arrival: LibraryChoice, library: string): string | undefined {
+  if (library === AUTOMATIC_LIBRARY) {
+    return undefined;
+  }
   const fallback = arrival.destination.libraryId ?? ownLibrary(arrival);
   return library !== '' && library !== fallback ? library : undefined;
 }
@@ -364,6 +379,48 @@ export interface Choice {
   readonly libraryId?: string | undefined;
   /** The picture size of this file when its name says none; `undefined`: read it automatically. */
   readonly screenSize?: string | undefined;
+  /** Which episode of the series the file is, when its name does not say. */
+  readonly episode?: EpisodeChoice | undefined;
+}
+
+export interface EpisodeChoice {
+  readonly season: number;
+  readonly episode: number;
+}
+
+/** `GET /api/search/series/{id}/episodes`: the specials last. */
+export interface PickableSeason {
+  readonly season: number;
+  readonly episodes: readonly {
+    readonly episode: number;
+    readonly title?: string;
+    readonly airDate?: string;
+    readonly runtime?: number;
+  }[];
+}
+
+/**
+ * Whether the episode is asked for: the work picked is a series and the name says no episode, or
+ * says a special without its number. An ordinary episode is what its name says.
+ */
+export const asksEpisode = (
+  arrival: Pick<Arrival, 'kind' | 'special'>,
+  selected: Pick<Candidate, 'kind'> | undefined,
+): boolean => selected?.kind === 'series' && (arrival.kind !== 'series' || arrival.special);
+
+/** What the menus start on: the special the analysis found, for the series it found it in. */
+export function foundEpisode(
+  arrival: Pick<Arrival, 'season' | 'episodes' | 'candidates'>,
+  selected: Candidate | undefined,
+): EpisodeChoice | undefined {
+  const [episode] = arrival.episodes;
+  return arrival.season !== null &&
+    episode !== undefined &&
+    selected !== undefined &&
+    selected.kind === arrival.candidates[0]?.kind &&
+    selected.id.id === arrival.candidates[0].id.id
+    ? { season: arrival.season, episode }
+    : undefined;
 }
 
 export type ValidateOutcome =
@@ -448,6 +505,7 @@ export async function validate(
     ...toMatchBody(choice.candidate),
     ...(choice.libraryId !== undefined && { libraryId: choice.libraryId }),
     ...(choice.screenSize !== undefined && { screenSize: choice.screenSize }),
+    ...(choice.episode !== undefined && { episode: choice.episode }),
   });
   const state = await untilEnded(arrival.id, watch);
   if (state.status === 'failed') {

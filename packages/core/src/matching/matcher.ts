@@ -5,6 +5,9 @@ import { DEFAULT_MATCHING_CONFIG, type MatchingConfig } from './config.js';
 import { candidateKey, scoreCandidates } from './score.js';
 import { candidateTitleSimilarity, titleReadings } from './title-similarity.js';
 
+/** Below this, a series found by its title is another one. */
+const CLOSE_TITLE = 0.8;
+
 /** Turns a parsed file into a match against a metadata provider. */
 export class Matcher {
   private readonly config: MatchingConfig;
@@ -30,6 +33,22 @@ export class Matcher {
       return { status: 'unrecognized', reason: 'no-candidates' };
     }
     return this.decide(await this.rank(hinted, candidates));
+  }
+
+  /**
+   * The series a title names best, whatever the kind the file reads as; `undefined` when none is
+   * close. Where to look for a special: the match itself is still weighed afterwards.
+   */
+  async likeliestSeries(title: string): Promise<Candidate | undefined> {
+    const { language } = this.config;
+    const found = await this.provider.searchSeries({
+      title,
+      ...(language !== undefined && { language }),
+    });
+    const [best] = found
+      .map((candidate) => ({ candidate, similarity: candidateTitleSimilarity([title], candidate) }))
+      .sort((a, b) => b.similarity - a.similarity);
+    return best && best.similarity >= CLOSE_TITLE ? best.candidate : undefined;
   }
 
   /**

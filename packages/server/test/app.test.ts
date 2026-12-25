@@ -101,6 +101,7 @@ describe('GET /api/openapi.json', () => {
       '/api/plex/auth/{id}',
       '/api/plex/servers',
       '/api/search',
+      '/api/search/series/{tmdbId}/episodes',
       '/api/session',
       '/api/settings',
       '/api/settings/api-key',

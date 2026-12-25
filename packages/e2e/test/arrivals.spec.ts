@@ -281,3 +281,41 @@ test('validates a series folder once and transfers every episode of it', async (
   const aside = page.getByRole('list', { name: /set apart from Sev\.Pack\.720p/ });
   await expect(aside.getByText('Zzz.S01E01.mkv')).toBeVisible();
 });
+
+test('files a special whose name gives no number as the episode picked', async ({
+  page,
+  request,
+}) => {
+  const folder = incoming('arrivals-special');
+  await mkdir(folder, { recursive: true });
+  await writeFile(`${folder}/Severance.OVA.720p.mkv`, 'video');
+  const created = await request.post('/api/libraries', {
+    headers: AUTH_HEADERS,
+    data: { name: 'Special drop', source: folder, into: { movie: 'films', series: 'series' } },
+  });
+  expect(created.status()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  await scanLibrary(request, id);
+
+  await signIn(page);
+  await page.goto('/arrivals');
+  await page.getByRole('button', { name: /Severance\.OVA\.720p\.mkv/ }).click();
+  await expect(page.getByRole('radio', { name: /Severance/ })).toBeChecked();
+
+  // Nothing is refused before the choice: the episode is asked for, and "Validate" waits for it.
+  const validate = page.getByRole('button', { name: 'Validate', exact: true });
+  await expect(page.getByText('Choose an episode to see where the file would go.')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(validate).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Season' }).selectOption({ label: 'Season 2' });
+  await expect(validate).toBeDisabled();
+  await page.getByRole('combobox', { name: 'Episode' }).selectOption('1');
+  await expect(page.getByText(/s02e01.*\.mkv/)).toBeVisible();
+  if (process.env.E2E_SHOT) {
+    await page.screenshot({ path: process.env.E2E_SHOT, fullPage: true });
+  }
+
+  // Left as it was: the series specs count the episodes of this show.
+  await page.getByRole('button', { name: 'Ignore', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Severance\.OVA/ })).toHaveCount(0);
+});

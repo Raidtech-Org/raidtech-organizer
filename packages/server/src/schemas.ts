@@ -207,6 +207,40 @@ export const matchBodySchema = {
   properties: candidateSchema.properties,
 } as const;
 
+/** Which episode of a series a file is, picked by hand. */
+export const episodeChoiceSchema = {
+  type: 'object',
+  required: ['season', 'episode'],
+  properties: {
+    season: { type: 'integer', minimum: 0, description: '0 is the specials.' },
+    episode: { type: 'integer', minimum: 0 },
+  },
+} as const;
+
+export const pickableSeasonsSchema = {
+  type: 'array',
+  items: {
+    type: 'object',
+    required: ['season', 'episodes'],
+    properties: {
+      season: { type: 'integer', description: '0 is the specials.' },
+      episodes: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['episode'],
+          properties: {
+            episode: { type: 'integer' },
+            title: { type: 'string' },
+            airDate: { type: 'string' },
+            runtime: { type: 'integer', description: 'Minutes.' },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 export const folderListingSchema = {
   type: 'object',
   required: ['path', 'parent', 'entries', 'truncated'],
@@ -894,6 +928,9 @@ export const arrivalsSchema = {
           'state',
           'kind',
           'resolution',
+          'season',
+          'episodes',
+          'special',
           'title',
           'year',
           'sourceId',
@@ -952,6 +989,12 @@ export const arrivalsSchema = {
               required: ['id', 'name'],
               properties: { id: { type: 'string' }, name: { type: 'string' } },
             },
+          },
+          season: { type: 'integer', nullable: true, description: '0 is the specials.' },
+          episodes: { type: 'array', items: { type: 'integer' } },
+          special: {
+            type: 'boolean',
+            description: 'The name says a special (OAV, OVA, OAD) and not which one.',
           },
           reason: entrySchema.properties.reason,
           candidates: entrySchema.properties.candidates,
