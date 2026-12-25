@@ -27,6 +27,12 @@ All notable changes to Kinoshelf are written here. The format follows
 - Arrivals ignores in bulk: **Ignore all the files already in the library** in one click, and tick boxes to
   ignore or transfer several releases together (`POST /api/entries/ignore`) (#32).
 
+### Fixed
+
+- A scan no longer fails with "TMDB sent a response Kinoshelf does not understand" when TMDB lists a cast or
+  crew member with no name (a broken record on their side, as in an episode of Arcane): that person is left
+  out and the rest of the answer is read.
+
 ## [1.1.1] - 2026-11-21
 
 ### Fixed

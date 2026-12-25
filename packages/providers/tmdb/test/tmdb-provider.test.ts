@@ -312,6 +312,8 @@ describe('getSeason', () => {
                   { name: 'Bob', job: 'Writer' },
                   { name: 'Bob', job: 'Screenplay' },
                   { name: 'Cy', job: 'Editor' },
+                  // A broken record, as TMDB sends for some people: no name at all.
+                  { job: 'Director', department: 'Directing', person_id: 'abc' },
                 ],
               },
               {

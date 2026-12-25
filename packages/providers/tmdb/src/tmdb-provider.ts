@@ -98,10 +98,15 @@ const ratingOf = (average?: number | null, votes?: number | null): Rating | unde
   average != null && votes != null && votes > 0 ? { value: average, votes } : undefined;
 
 const crewNames = (
-  crew: readonly { name: string; job?: string | null | undefined }[] | null | undefined,
+  crew:
+    | readonly { name?: string | null | undefined; job?: string | null | undefined }[]
+    | null
+    | undefined,
   jobs: ReadonlySet<string>,
 ): string[] => [
-  ...new Set((crew ?? []).filter((c) => c.job != null && jobs.has(c.job)).map((c) => c.name)),
+  ...new Set(
+    (crew ?? []).flatMap((c) => (c.name && c.job != null && jobs.has(c.job) ? [c.name] : [])),
+  ),
 ];
 
 /** Names of a list of `{ name }`, blanks and repeats left out. */
@@ -428,7 +433,7 @@ export class TmdbProvider implements MetadataProvider {
         | {
             cast?:
               | readonly {
-                  name: string;
+                  name?: string | null | undefined;
                   character?: string | null | undefined;
                   order?: number | null | undefined;
                   profile_path?: string | null | undefined;
@@ -442,12 +447,15 @@ export class TmdbProvider implements MetadataProvider {
     },
     language: string | undefined,
   ) {
-    const cast: Person[] = (r.credits?.cast ?? []).slice(0, CAST_LIMIT).map((p) => ({
-      name: p.name,
-      ...(p.character && { role: p.character }),
-      ...(p.order != null && { order: p.order }),
-      ...imageField('profilePath', p.profile_path),
-    }));
+    const cast: Person[] = (r.credits?.cast ?? [])
+      .flatMap((p) => (p.name ? [{ ...p, name: p.name }] : []))
+      .slice(0, CAST_LIMIT)
+      .map((p) => ({
+        name: p.name,
+        ...(p.character && { role: p.character }),
+        ...(p.order != null && { order: p.order }),
+        ...imageField('profilePath', p.profile_path),
+      }));
     const genreIds = (r.genres ?? []).flatMap((g) => (g.id == null ? [] : [g.id]));
     return {
       genres: (r.genres ?? []).map((g) => g.name),

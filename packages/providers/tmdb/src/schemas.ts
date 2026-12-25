@@ -42,7 +42,9 @@ export const findSchema = z.object({
 export type MovieResult = z.infer<typeof movieSearchSchema>['results'][number];
 export type TvResult = z.infer<typeof tvSearchSchema>['results'][number];
 
-const crewMember = z.object({ name: z.string(), job: z.string().nullish() });
+// TMDB sometimes lists a person whose record is broken, with no name: such a credit is skipped by the
+// provider, it must not make the whole answer invalid.
+const crewMember = z.object({ name: z.string().nullish(), job: z.string().nullish() });
 
 export const seasonSchema = z.object({
   season_number: z.number().int(),
@@ -77,7 +79,7 @@ const credits = z.object({
   cast: z
     .array(
       z.object({
-        name: z.string(),
+        name: z.string().nullish(),
         character: z.string().nullish(),
         order: z.number().int().nullish(),
         profile_path: z.string().nullish(),
